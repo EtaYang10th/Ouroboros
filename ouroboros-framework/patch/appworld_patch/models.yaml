@@ -1,0 +1,9 @@
+
+llm:
+  default_model: "gemini-3.7-flash"
+  api_key_env: "OURO_LLM_API_KEY_2"
+  temperature: 0.0
+
+  thinking:
+    budget_tokens: 24576
+    include_thoughts: false

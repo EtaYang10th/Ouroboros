@@ -1,0 +1,6 @@
+{
+  "_comment": "Suppression manifest for the appworld PATCH. Names listed here are removed from the asset pool while this dataset is active, which is how a patch retires a core seed it wants to replace. Empty on purpose: the core's generic tools (web_search, file_read, python_executor, ...) are harmless here because AppWorld work happens exclusively inside the environment server, and a task that tries to solve itself with a host-side python_executor simply scores zero rather than corrupting anything. Left empty rather than absent so the suppression seam exists the moment a real conflict shows up.",
+  "tools": [],
+  "skills": [],
+  "memory": []
+}

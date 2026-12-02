@@ -1,0 +1,10 @@
+datasets:
+  scienceworld:
+    name: ScienceWorld
+    data_path: patch/scienceworld_patch/dataset
+    dataloader: patch.scienceworld_patch.dataloader.scienceworld_loader
+    patch: scienceworld
+    id_field: item_id
+    split: test
+    simplification: ""
+    action_limit: 200

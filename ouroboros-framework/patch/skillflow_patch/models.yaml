@@ -1,0 +1,49 @@
+# skillflow_patch model config (≈ configs/models.yaml, per-patch override).
+#
+# These sections DEEP-MERGE onto the global configs/models.yaml `llm` /
+# `embedding` config when this patch is active (folded into config_overrides by
+# ouroboros.core.patch.load_patch_config). Only the leaves declared here are
+# overridden; every other leaf (provider, base_url_env, api_version, max_tokens,
+# timeout, retries) is INHERITED from the global file. apply_config_overrides
+# re-runs the env resolver after merging, so api_key_env actually rebinds api_key
+# at load.
+#
+# NOTE: default_model and api_key_env must move TOGETHER. The two keys in this
+# deployment are scoped per model (OURO_LLM_API_KEY is gemini-2.5-pro only,
+# OURO_LLM_API_KEY_2 covers the gemini-3.x flash line), so changing one without
+# the other fails the request with "no model permission" rather than falling back.
+# gemini-3.7-flash under KEY_2 was confirmed live (answer + tool loop) before
+# this was switched off 3.5-flash.
+llm:
+  default_model: "gemini-3.7-flash"
+  api_key_env: "OURO_LLM_API_KEY_2"
+
+  # temperature 0: every verifier in this suite is a deterministic cell-by-cell
+  # comparison and we run few trials, so sampling noise is pure downside — it can
+  # move a correct spreadsheet off the answer, never onto it.
+  temperature: 0.0
+
+  # Reasoning at high effort. The work is a data-transformation program (parse
+  # OCR text, normalize dates, reconcile against a reference file) where the
+  # failure mode is a missed edge case, not a missed fact.
+  #
+  # Expressed as a budget rather than a vendor "effort" string because that is the
+  # field this gateway takes: LLMClient forwards `thinking` verbatim inside
+  # extra_body. 24576 is 3/4 of max_tokens (32768), the practical maximum here:
+  # reasoning tokens are drawn from the SAME max_tokens budget as the visible
+  # answer, so a budget near max_tokens can starve the answer and produce an empty
+  # turn. include_thoughts stays false — nothing downstream parses them.
+  #
+  # This budget IS honored, but its cost is INVISIBLE in our numbers. Measured on
+  # gemini-3.7-flash through this gateway, one fixed prompt:
+  #   non-stream, no thinking field -> reasoning_tokens 1537
+  #   non-stream, budget_tokens 0   -> reasoning_tokens absent (thinking off)
+  #   non-stream, budget_tokens 24576 -> reasoning_tokens 3719
+  #   streamed,   budget_tokens 24576 -> reasoning_tokens 0
+  # The framework always streams (LLMClient.chat forces stream=True), so every
+  # trajectory reports reasoning_tokens 0 while the model still thinks: streamed
+  # time-to-first-token is 11.1s at 24576 vs 4.6s at 0. Treat recorded token
+  # counts as a LOWER BOUND on spend, roughly 2-4x understated on reasoning.
+  thinking:
+    budget_tokens: 24576
+    include_thoughts: false

@@ -1,0 +1,64 @@
+# skills_patch domain config (≈ configs/default.yaml). Non-model settings only;
+# the LLM/embedding config lives in this patch's own models.yaml
+# (≈ configs/models.yaml). Overrides apply only while this patch is active.
+config_overrides:
+  runtime:
+    max_steps: 30
+    # Extra turns for the SINK subtask only, so exploration cannot borrow them.
+    # The deliverable is a file and it is written last.
+    terminal_subtask_extra_steps: 15
+    # PROTOCOL DIVERGENCE: upstream allows no retries for main conditions, this
+    # allows up to three whole-task attempts. A number reported off the FINAL
+    # outcome is NOT comparable to an upstream row; `first_attempt_outcome` is.
+    # Set to 0 to match upstream exactly.
+    max_task_replans: 2
+    # Bound by DISK, not the API: each task holds a 0.5-1.5GB rootfs clone.
+    # Auto-scaling will measure actual resources and adjust this dynamically.
+    max_parallel_tasks: 4
+  worker:
+    executor:
+      # Must exceed run_task_bash._MAX_CALL_TIMEOUT so the INNER, per-task
+      # ceiling fires: only it knows the task's declared budget and returns
+      # partial output plus `timed_out`.
+      synthesized_tool_timeout: 1920
+      # Matched to models.yaml so the executor loop is not capped below the
+      # model's thinking budget.
+      thinking_budget_tokens: 24576
+  # The objective anchor, on for THIS dataset only (global default is off).
+  # The Judge's self-report here is measured wrong by ~3x, so a self-evolving
+  # loop that also self-supervises would distill lessons from false successes.
+  # Only the SCALAR and passed/total cross the boundary; check names stay off
+  # because several would narrow the answer space. The grader is held out
+  # upstream, so a FROZEN run must not receive it.
+  verifier:
+    enabled: true
+    allow_on_frozen: false
+    # The suite's max declared budget (1800s) + margin for upstream test.sh's own
+    # apt/uv/pytest install preamble, which is not in the declared budget. Each
+    # task's own budget is still enforced inside verify_skills.
+    timeout_sec: 2700
+    # The evolving arm needs the failing check names to repair the current
+    # artifact on a replan. They are recorded in the trajectory already; this
+    # exposes the same names to the Judge and next planner for this patch only.
+    expose_failed_check_names: true
+    override_task_grade: true
+    # No score means the item is not gradeable, so a replan would spend tens of
+    # minutes of container work under the very signal the anchor replaces.
+    # Recorded FAILURE and labelled `[abandoned]`; never a 0.
+    abandon_on_verifier_error: true
+
+  # Unfreeze tool/skill CREATION for skills ONLY (global default ships frozen).
+  # This benchmark is about whether accumulated skills help.
+  manager:
+    evolution:
+      asset_feedback_mode: task_end
+      freeze_assets:
+        tools: false
+        skills: false
+      memory_governance:
+        promote_enabled: true
+        promote_to_evolved_skills: true
+
+# Per-dataset dashboard / tmux defaults.
+dashboard_port: 8902
+tmux_session: "ouroboros-skills"

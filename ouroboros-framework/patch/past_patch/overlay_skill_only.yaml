@@ -1,0 +1,27 @@
+# SINGLE-MECHANISM arm: skills available, evolved memory recall withheld.
+#
+# The mirror of overlay_memory_only.yaml, for the 10 families whose
+# `expected_substrate` is `skill`. See that file for why single-mechanism arms
+# exist at all (upstream's `_apply_mechanism_caps` caps an evaluation episode at
+# 0.25 when the EXPECTED signal is unused, so a family must be measured on its own
+# substrate).
+#
+# WHY THE BASE BUCKET STAYS OPEN
+# ------------------------------
+# `candidate_budget_base` is deliberately NOT zeroed. The base bucket carries the
+# seed memory chunks a patch registers, not anything the agent learned, so zeroing
+# it would remove domain framing rather than the learning under test. The three
+# evolved buckets are what this arm withholds.
+#
+# See overlay_noassets.yaml for why `candidate_budget_*: 0` is a true zero (Manager
+# resolves with `is not None` and explicitly skips the bucket, because qdrant reads
+# limit=0 as "no limit") while `tool_top_k: 0` means the opposite and must not be
+# used for ablation.
+manager:
+  retrieval:
+    candidate_budget_default: 0
+    candidate_budget_strategic: 0
+    candidate_budget_procedural: 0
+    # Also zeroed: with no evolved memory in play, this cap would otherwise still
+    # allow the curation fail-safe path to inject up to min(4, max_inject_memory).
+    max_inject_memory: 0

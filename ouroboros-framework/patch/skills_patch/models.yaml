@@ -1,0 +1,39 @@
+# skills_patch model config (≈ configs/models.yaml, per-patch override).
+#
+# These sections DEEP-MERGE onto the global configs/models.yaml `llm` /
+# `embedding` config when this patch is active (folded into config_overrides by
+# ouroboros.core.patch.load_patch_config). Only the leaves declared here are
+# overridden; every other leaf (provider=azure, base_url_env, api_version,
+# temperature, max_tokens, timeout, retries) is INHERITED from the global file.
+# apply_config_overrides re-runs the env resolver after merging, so api_key_env
+# actually rebinds api_key at load.
+llm:
+  # Dataset-specific LLM: gemini-3.7-flash via the shared OURO_LLM_API_KEY_2.
+  default_model: "gemini-3.7-flash"
+  api_key_env: "OURO_LLM_API_KEY_2"
+
+  # SAMPLING — aligned to the reference protocol for THIS dataset only. The
+  # global configs/models.yaml keeps 0.7 / thinking:null, so no other dataset
+  # moves; these two leaves deep-merge over it while skills_patch is active.
+  #
+  # temperature 0: upstream runs SkillsBench deterministically (paper Appendix
+  # C, "temperature 0"). Every verifier here is deterministic and we run few
+  # trials, so sampling noise is pure downside — it can only move a correct
+  # solution off the answer, never onto it.
+  temperature: 0.0
+
+  # Reasoning at max effort. Every official gemini-3.5-flash trial directory in
+  # the HF leaderboard export is suffixed `-maxeffort`; we were running the same
+  # weights at the bottom of the effort dial.
+  #
+  # Expressed as a large budget rather than a vendor "effort" string because
+  # that is the field this gateway takes: LLMClient forwards `thinking` verbatim
+  # inside extra_body, and the Azure/Gemini route has no `reasoning_effort`
+  # parameter. 24576 is 3/4 of max_tokens (32768), which is the practical
+  # maximum here: reasoning tokens are drawn from the SAME max_tokens budget as
+  # the visible answer, so a budget at or near max_tokens can starve the answer
+  # and produce an empty turn. include_thoughts stays false — thoughts are not
+  # parsed by any downstream component and would only inflate the response.
+  thinking:
+    budget_tokens: 24576
+    include_thoughts: false

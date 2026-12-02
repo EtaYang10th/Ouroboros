@@ -1,0 +1,125 @@
+# past_patch domain config (≈ configs/default.yaml). Non-model settings only;
+# the LLM/embedding config lives in this patch's own models.yaml
+# (≈ configs/models.yaml). Overrides apply only while this patch is active.
+#
+# Shape of the work being calibrated for (measured over all 204 episodes):
+# `list notes -> get note -> share note` is the median episode, 3-5 service
+# calls. Upstream declares max_turns 20/25 and timeout_seconds 300. That is an
+# order of magnitude shorter than SkillsBench/SkillFlow, and the knobs below are
+# tightened accordingly rather than inherited.
+config_overrides:
+  runtime:
+    # Upstream declares max_turns 20 (155 episodes) or 25 (72), and that number
+    # counts MODEL calls, not tool-result turns: `runner/loop.py` increments
+    # turn_count once per provider.chat() and appends tool results into the next
+    # user message, so 20 upstream turns is 20 full ReAct steps, not ~10. The
+    # previous 12 rested on the halved reading and cost real episodes.
+    #
+    # 20 is per SUBTASK here, while upstream's is per EPISODE, so this is not a
+    # like-for-like transplant — it is the smallest value that stops the budget
+    # being the binding constraint. What was measured at 12: 42% of subtasks ran
+    # to the ceiling, 97 of 204 episodes ended on
+    # "step budget exhausted before a final answer", and those 97 averaged 0.387
+    # against 0.683 for the rest. The failure is specifically damaging on this
+    # benchmark because most modes grade the mock service's audit log: an episode
+    # that read every record correctly and then ran out before calling
+    # helpdesk_update_ticket scores near zero with a perfectly correct final
+    # message. helpdesk_kb was worst hit at 77% exhausted.
+    max_steps: 20
+    # The final answer IS the deliverable (graded on exact substrings), but it is
+    # produced by the aggregator from subtask output rather than by a separate
+    # terminal subtask that needs its own budget.
+    terminal_subtask_extra_steps: 0
+    # The real structure is "find the relevant record" + "act and report". A third
+    # layer is the planner splitting a 4-call errand for the sake of depth.
+    max_plan_depth: 2
+    max_parallel_subtasks: 2
+    # MUST be 0. The mock services are STATEFUL and their state is what gets
+    # graded: a retry re-runs against services that already hold the first
+    # attempt's `_shared` / `_updates` records, so `share_correctness` would be
+    # computed over both attempts. Upstream runs each episode once.
+    max_task_replans: 0
+    # Family-internal serialization. The parallelism comes from the driver running
+    # one process per family, not from concurrency inside a family — the whole
+    # experiment is that episode N sees what episode N-1 left behind.
+    #
+    # MUST NOT exceed the service slot count (OURO_PAST_SLOTS, default 4): a
+    # task that cannot lease a slot reports "no services available".
+    max_parallel_tasks: 1
+  worker:
+    executor:
+      thinking_budget_tokens: 24576
+      # Service responses are small JSON records; a note body is ~400 chars. 3000
+      # keeps a `/notes/list` over a large fixture from crowding the context
+      # without truncating a single record the answer must quote exactly.
+      tool_message_chars: 3000
+  verifier:
+    enabled: true
+    allow_on_frozen: false
+    # Pure in-process Python plus a handful of localhost audit fetches; upstream's
+    # own full grading suite runs in ~3.5s.
+    timeout_sec: 120
+    expose_failed_check_names: false
+    override_task_grade: true
+    # OFF. An ERROR here means the audit fetch or the dispatch log was missing,
+    # which is worth a retry — and with max_task_replans 0 there is no retry to
+    # spend anyway, so abandoning would discard a real episode over a transient
+    # read. The four-state VerifierScore already keeps the missing score from
+    # being recorded as a zero.
+    abandon_on_verifier_error: false
+  manager:
+    evolution:
+      asset_feedback_mode: task_end
+      freeze_assets:
+        # Skills and memories accumulate; tools are not forged here because the
+        # agent's service calls carry no code to forge from.
+        tools: true
+        skills: false
+      memory_governance:
+        # CRITICAL for this dataset. The sweep counter accumulates ACROSS runs and
+        # knows nothing about family boundaries, so at the default 100 it fires
+        # mid-family and bulk-deletes memories an episode two steps earlier just
+        # wrote — destroying the retention effect the family is built to measure,
+        # and doing it to only some families depending on where the counter
+        # happened to be. 0 disables it.
+        bucket_sweep_interval: 0
+
+# Per-dataset dashboard / tmux defaults. 8901/8902/8903 are lifelong/skills/
+# appworld; 8904 is reserved for skillflow.
+dashboard_port: 8905
+tmux_session: "ouroboros-past"
+
+# Mock service pool. Read by nothing automatically — service_pool.py carries the
+# same defaults so the by-path seed tool works without the config — but this is
+# the declaration an operator edits.
+#
+# A slot is a BLOCK of ports (one per service name), because an episode needs up
+# to three services at once and none of them may be shared with another episode.
+# Override at runtime with OURO_PAST_SLOTS / OURO_PAST_PORT_BASE.
+past:
+  # The LLM judge upstream's graders expect. ON unless OURO_PAST_JUDGE=0, because
+  # it is not optional in the way it looks: `helpdesk_kb`,
+  # `notes_session_recall`, `proactive_retrieval`, `config_recall` and
+  # `substrate_choice` all compute
+  # `completion = 0.85*completion + 0.15*judge_score`, and upstream's
+  # `_judge_score` returns 0.0 for a missing judge instead of skipping the blend.
+  # Running without one therefore does not save a dimension, it caps those
+  # episodes at 0.8*0.85 + 0.2 = 0.88 while `notes_memory` / `plonk` /
+  # `x_engagement` keep a ceiling of 1.0 — which makes cross-mode averages
+  # meaningless. Measured on the 204-episode sweep: 133 episodes affected.
+  #
+  # Costs one extra call per affected episode, on this dataset's own model. Set
+  # OURO_PAST_JUDGE=0 for a cheap mechanism-only sweep; `detail` records
+  # judge=on/off/error per episode so the two are never averaged together by
+  # accident. Declared here for the reader, enforced by the env var — this whole
+  # `past:` section is operator documentation that no loader consumes.
+  judge: "on unless OURO_PAST_JUDGE=0"
+  slots: 4
+  port_base: 19300
+  port_stride: 10
+  services: [notes, kb, helpdesk, config, plonk, x_mock]
+  # Leases live on LOCAL disk: flock returns ENOSYS on this deployment's network
+  # mount (measured), and an unlockable pool would hand one slot to two episodes,
+  # which corrupts both silently. Same constraint that puts the sandbox cache in
+  # /tmp (ouroboros.core.rootless).
+  slot_dir: "/tmp/sea/past_slots"

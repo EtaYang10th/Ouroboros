@@ -1,0 +1,8 @@
+{
+  "_comment": "Suppression manifest for the lifelong PATCH. Same semantics as the core base_SOP/suppressed.json but scoped to this patch: names here block/retire base assets while the lifelong dataset is active. This patch's base_SOP/tools/ ships the execution seed tool run_sql (execute the agent's SQL against the task's real table for online feedback); it does NOT suppress the core's general web_search. Add a base asset name under tools/skills/memory to retire it for lifelong runs only; the change surfaces on the dashboard's suppression panel. Currently empty.",
+  "tools": [
+  ],
+  "skills": [
+  ],
+  "memory": []
+}

@@ -1,0 +1,13 @@
+# lifelong_patch model config (≈ configs/models.yaml, per-patch override).
+#
+# These sections DEEP-MERGE onto the global configs/models.yaml `llm` /
+# `embedding` config when this patch is active (folded into config_overrides by
+# ouroboros.core.patch.load_patch_config). Only the leaves declared here are
+# overridden; every other leaf (provider=azure, base_url_env, api_version,
+# temperature, max_tokens, timeout, retries) is INHERITED from the global file.
+# apply_config_overrides re-runs the env resolver after merging, so api_key_env
+# actually rebinds api_key at load.
+llm:
+  # Dataset-specific LLM: gemini-3.5-flash via the shared OURO_LLM_API_KEY_2.
+  default_model: "gemini-3.5-flash"
+  api_key_env: "OURO_LLM_API_KEY_2"

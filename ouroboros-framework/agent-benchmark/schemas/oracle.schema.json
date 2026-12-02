@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "oracle.schema.json",
+  "title": "Private benchmark oracle v1",
+  "description": "Scorer-only record. Historical Judge labels are diagnostic evidence, never ground truth.",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": 1 },
+    "case_id": { "type": "string", "pattern": "^case:[0-9a-f]{64}$" },
+    "episode_id": { "type": "string", "pattern": "^ep:[0-9a-f]{64}$" },
+    "role": { "enum": ["judge", "manager", "worker"] },
+    "fact": {
+      "type": "object",
+      "properties": {
+        "gradeability": { "enum": ["strict", "observational", "uncertain", "ungradeable"] },
+        "verifier_kind": { "type": "string", "minLength": 1 },
+        "verifier_status": { "enum": ["pass", "fail", "error", "missing", "not_run"] },
+        "verifier_result": {},
+        "ground_truth": {},
+        "final_answer": {},
+        "constraint_results": { "type": "array", "items": { "$ref": "#/$defs/constraint_result" } },
+        "evidence_refs": { "type": "array", "items": { "$ref": "#/$defs/relative_path" } },
+        "exclusion_reasons": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      },
+      "required": ["gradeability", "verifier_kind", "verifier_status", "constraint_results", "evidence_refs", "exclusion_reasons"],
+      "additionalProperties": false
+    },
+    "attribution": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "asset_id": { "$ref": "#/$defs/asset_id" },
+          "label": { "enum": ["useful", "harmful", "neutral", "uncertain"] },
+          "evidence_tier": { "enum": ["strict", "mechanism", "observational", "uncertain"] },
+          "mechanism_evidence": {
+            "type": "object",
+            "properties": {
+              "rule_id": { "type": "string", "minLength": 1 },
+              "asset_sha256": { "$ref": "#/$defs/sha256" },
+              "asset_span": { "type": "string", "minLength": 1 },
+              "trace_span": { "type": "string", "minLength": 1 },
+              "observed_value": {}, "expected_value": {},
+              "verifier_kind": { "type": "string", "minLength": 1 },
+              "independent": { "const": true }, "asset_applied": { "const": true },
+              "scope": { "type": "string", "minLength": 1 },
+              "history_ref": { "$ref": "#/$defs/relative_path" }
+            },
+            "required": ["rule_id", "asset_sha256", "asset_span", "trace_span", "observed_value", "expected_value", "verifier_kind", "independent", "asset_applied", "scope"],
+            "additionalProperties": false
+          },
+          "posterior_probability": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "confidence_interval": { "type": ["array", "null"], "prefixItems": [{ "type": "number" }, { "type": "number" }], "minItems": 2, "maxItems": 2 },
+          "historically_validated": { "type": "boolean" },
+          "history_evidence": {
+            "type": "object",
+            "properties": {
+              "distinct_tasks": { "type": "integer", "minimum": 1 },
+              "distinct_families": { "type": "integer", "minimum": 1 },
+              "posterior_positive": { "type": "number", "minimum": 0, "maximum": 1 },
+              "posterior_negative": { "type": "number", "minimum": 0, "maximum": 1 },
+              "posterior_predictive_useful": { "type": "number", "minimum": 0, "maximum": 1 },
+              "posterior_predictive_harmful": { "type": "number", "minimum": 0, "maximum": 1 },
+              "cluster_interval": { "type": "array", "minItems": 2, "maxItems": 2,
+                "prefixItems": [{ "type": "number" }, { "type": "number" }] },
+              "posterior_interval": { "type": "array", "minItems": 2, "maxItems": 2,
+                "prefixItems": [{ "type": "number" }, { "type": "number" }] },
+              "method": { "const": "observational_dirichlet_v1" },
+              "label_counts": { "type": "object", "properties": {
+                "useful": { "type": "integer", "minimum": 0 },
+                "harmful": { "type": "integer", "minimum": 0 },
+                "neutral": { "type": "integer", "minimum": 0 }
+              }, "required": ["useful", "harmful", "neutral"], "additionalProperties": false },
+              "history_ref": { "$ref": "#/$defs/relative_path" },
+              "history_sha256": { "$ref": "#/$defs/sha256" },
+              "target_item_hash": { "$ref": "#/$defs/sha256" },
+              "coverage": {
+                "type": "object", "properties": {
+                  "observed_tasks": { "type": "integer", "minimum": 0 },
+                  "resolved_tasks": { "type": "integer", "minimum": 0 },
+                  "conflicting_tasks": { "type": "integer", "minimum": 0 },
+                  "unresolved_tasks": { "type": "integer", "minimum": 0 }
+                },
+                "required": ["observed_tasks", "resolved_tasks", "conflicting_tasks", "unresolved_tasks"],
+                "additionalProperties": false
+              },
+              "as_of": { "type": "string", "format": "date-time" },
+              "same_task_excluded": { "const": true }
+            },
+            "required": ["distinct_tasks", "distinct_families", "as_of", "same_task_excluded"],
+            "anyOf": [
+              { "required": ["posterior_positive"] },
+              { "required": ["posterior_negative"] }
+            ],
+            "additionalProperties": false
+          },
+          "evidence_spans": { "type": "array", "items": { "type": "string" } },
+          "exclusion_reasons": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["asset_id", "label", "evidence_tier", "posterior_probability", "confidence_interval", "evidence_spans", "exclusion_reasons"],
+        "additionalProperties": false
+      }
+    },
+    "interventions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "asset_id": { "$ref": "#/$defs/asset_id" },
+          "source_task_hash": { "$ref": "#/$defs/sha256" },
+          "state_hash": { "$ref": "#/$defs/sha256" },
+          "worker_hash": { "$ref": "#/$defs/sha256" },
+          "verifier_hash": { "$ref": "#/$defs/sha256" },
+          "other_assets_hash": { "$ref": "#/$defs/sha256" },
+          "present_trace_ref": { "$ref": "#/$defs/relative_path" },
+          "present_trace_sha256": { "$ref": "#/$defs/sha256" },
+          "absent_trace_ref": { "$ref": "#/$defs/relative_path" },
+          "absent_trace_sha256": { "$ref": "#/$defs/sha256" },
+          "verifier_ref": { "$ref": "#/$defs/relative_path" },
+          "seed": { "type": "integer", "minimum": 0 },
+          "worker_deterministic": { "type": "boolean" },
+          "present_success": { "type": "boolean" },
+          "absent_success": { "type": "boolean" },
+          "present_constraints_ok": { "type": "boolean" },
+          "absent_constraints_ok": { "type": "boolean" },
+          "trajectory_aligned": { "type": "boolean" },
+          "replay_hash": { "$ref": "#/$defs/sha256" }
+        },
+        "required": ["asset_id", "source_task_hash", "state_hash", "worker_hash", "verifier_hash", "other_assets_hash", "present_trace_ref", "present_trace_sha256", "absent_trace_ref", "absent_trace_sha256", "verifier_ref", "seed", "worker_deterministic", "present_success", "absent_success", "present_constraints_ok", "absent_constraints_ok", "trajectory_aligned", "replay_hash"],
+        "additionalProperties": false
+      }
+    },
+    "targets": {
+      "type": "object",
+      "properties": {
+        "judge": {
+          "type": "object",
+          "properties": {
+            "outcome": { "enum": ["success", "failure", "partial", "uncertain"] },
+            "diagnosis_gradeable": { "type": "boolean" },
+            "asset_ref_map": { "type": "object", "additionalProperties": { "$ref": "#/$defs/asset_id" } },
+            "relevant_asset_ids": { "type": "array", "items": { "$ref": "#/$defs/asset_id" }, "uniqueItems": true },
+            "evidence_spans": { "type": "array", "items": { "type": "string" } }
+          },
+          "required": ["outcome", "relevant_asset_ids", "evidence_spans"],
+          "additionalProperties": false
+        },
+        "manager": {
+          "type": "object",
+          "properties": {
+            "must_select": { "type": "array", "items": { "$ref": "#/$defs/asset_id" }, "uniqueItems": true },
+            "must_not_select": { "type": "array", "items": { "$ref": "#/$defs/asset_id" }, "uniqueItems": true },
+            "optional": { "type": "array", "items": { "$ref": "#/$defs/asset_id" }, "uniqueItems": true },
+            "evidence_status": { "enum": ["strict", "mechanism", "uncertain", "ungradeable"] },
+            "equivalence_groups": {
+              "type": "array",
+              "items": { "type": "array", "minItems": 2, "uniqueItems": true,
+                "items": { "$ref": "#/$defs/asset_id" } }
+            },
+            "acceptable_count_range": {
+              "type": ["array", "null"], "minItems": 2, "maxItems": 2,
+              "prefixItems": [{ "type": "integer", "minimum": 0 }, { "type": "integer", "minimum": 0 }]
+            }
+          },
+          "required": ["must_select", "must_not_select", "optional"],
+          "additionalProperties": false
+        },
+        "worker": {
+          "type": "object",
+          "properties": {
+            "initial_state_ref": { "$ref": "#/$defs/relative_path" },
+            "target_state_assertions": { "type": "array", "items": { "type": "object" } },
+            "target_actions": { "type": "array", "items": { "type": "object" } },
+            "equivalent_actions": { "type": "array", "items": { "type": "object" } },
+            "forbidden_actions": { "type": "array", "items": { "type": "object" } },
+            "asset_following_gradeable": { "type": "boolean" },
+            "environment_kind": { "type": "string" },
+            "required_actions": { "type": "array", "items": { "type": "object" } },
+            "constraints": { "type": "array", "items": { "type": "object" } },
+            "expected_submission": {}
+          },
+          "required": ["initial_state_ref", "target_state_assertions", "target_actions", "equivalent_actions", "forbidden_actions"],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "construction": {
+      "type": "object",
+      "properties": {
+        "rule_version": { "type": "string", "minLength": 1 },
+        "seed": { "type": "integer", "minimum": 0 },
+        "sampling_pool_id": { "type": ["string", "null"] },
+        "input_hashes": { "type": "object", "additionalProperties": { "$ref": "#/$defs/sha256" } },
+          "legacy_judge_verdict": {},
+          "source": { "enum": ["lifelong", "skillsbench", "appworld", "past", "skillflow", "scienceworld"] },
+          "source_evidence": {
+            "type": "object",
+            "properties": {
+              "item_id": { "type": "string", "minLength": 1 },
+              "trajectory_ref": { "$ref": "#/$defs/relative_path" },
+              "trajectory_sha256": { "$ref": "#/$defs/sha256" },
+              "metrics_ref": { "$ref": "#/$defs/relative_path" },
+              "metrics_sha256": { "$ref": "#/$defs/sha256" },
+              "native_score": { "type": "number", "minimum": -100, "maximum": 100 }
+            },
+            "required": ["item_id", "trajectory_ref", "trajectory_sha256", "metrics_ref", "metrics_sha256", "native_score"],
+            "additionalProperties": false
+          }
+      },
+      "required": ["rule_version", "seed", "sampling_pool_id", "input_hashes"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["schema_version", "case_id", "episode_id", "role", "fact", "attribution", "targets", "construction"],
+  "additionalProperties": false,
+  "$defs": {
+    "asset_id": { "type": "string", "pattern": "^asset:(memory|skill|tool):[0-9a-f]{16}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "relative_path": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+" },
+    "constraint_result": {
+      "type": "object",
+      "properties": {
+        "constraint_id": { "type": "string", "minLength": 1 },
+        "satisfied": { "type": ["boolean", "null"] },
+        "evidence_refs": { "type": "array", "items": { "$ref": "#/$defs/relative_path" } }
+      },
+      "required": ["constraint_id", "satisfied", "evidence_refs"],
+      "additionalProperties": false
+    }
+  }
+}

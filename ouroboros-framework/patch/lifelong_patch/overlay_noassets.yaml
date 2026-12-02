@@ -1,0 +1,43 @@
+# NO-ASSETS arm for lifelong: zero evolved/base memory recall, zero skill
+# injection. Applied with `--config-overlay`, so it lands AFTER this patch's
+# config.yaml and never touches configs/default.yaml.
+#
+# Deliberately BYTE-EQUIVALENT to the appworld no-assets overlay, so "no assets"
+# means the same thing on both benchmarks and the two ablations stay comparable.
+#
+# 0 vs null is load-bearing. Manager resolves these with `is not None`
+# (runtime/manager.py:247-266), so 0 is PRESERVED rather than falling back to
+# candidate_budget_default, and the screen then skips each bucket's recall
+# outright (manager.py:480, 488). That skip has to be explicit because qdrant
+# reads limit=0 as "no limit" -- the budget never reaches qdrant.
+#
+# All four buckets are named, so candidate_budget_default is never consulted;
+# it stays present only because the schema requires it (core/config.py:562).
+manager:
+  retrieval:
+    candidate_budget_default: 0
+    candidate_budget_strategic: 0
+    candidate_budget_procedural: 0
+    candidate_budget_tool: 0
+    candidate_budget_base: 0
+    # scored[:0] == [] in SkillPacker.search_semantic (skill_packer.py:852) and
+    # in its token-overlap fallback (skill_packer.py:824).
+    skill_top_k: 0
+    # Defence in depth: with every budget at 0 this cap has nothing to cap, but
+    # it also zeroes _fallback_inject_memory = min(4, max_inject_memory), so a
+    # future budget edit cannot quietly re-open the curation-failure path.
+    max_inject_memory: 0
+    # tool_top_k is deliberately ABSENT, same as appworld: 0 there means "no
+    # screen, pass the FULL registry" (manager.py:544), which would inject MORE
+    # tools, not fewer.
+    #
+    # UNLIKE appworld, lifelong's warm pool is NOT all-base (19 of 30 tools and
+    # 74 of 74 skills are evolved), so zeroing the memory/skill budgets alone
+    # would still leave 19 evolved tools deliverable and the arm would not be a
+    # no-assets arm at all. The tool bucket is ablated OUTSIDE this file, by
+    # pointing OURO_DATA_ROOT at an empty data root: SeedRegistrar then rebuilds
+    # a pool of base seeds only (core base_SOP + this patch's run_bash / run_sql
+    # / query_kg), and no evolved tool exists to deliver. Done that way because
+    # the alternative -- a "base tools only" delivery switch -- would be a new
+    # knob in the core Manager, and dataset-specific ablation belongs in the
+    # patch.

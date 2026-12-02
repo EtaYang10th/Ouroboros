@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "episode.schema.json",
+  "title": "Build-time benchmark episode v1",
+  "description": "Private provenance record. Never mount this record for a tested role. IDs are opaque SHA-256-derived identifiers; input_sha256 hashes canonical JSON of the visible input projection.",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": 1 },
+    "episode_id": { "type": "string", "pattern": "^ep:[0-9a-f]{64}$" },
+    "source": { "enum": ["lifelong", "skillsbench", "appworld", "past", "skillflow"] },
+    "source_version": { "type": "string", "minLength": 1 },
+    "task_id": { "type": "string", "minLength": 1 },
+    "family_id": { "type": ["string", "null"] },
+    "arm": { "type": "string", "minLength": 1 },
+    "attempt": { "type": "integer", "minimum": 0 },
+    "subtask_index": { "type": "integer", "minimum": 0 },
+    "task_prompt": { "type": "string" },
+    "visible_context": { "type": "object" },
+    "visible_constraints": { "type": "array", "items": { "type": "string" } },
+    "trajectory_slice": { "type": "array", "items": { "type": "object" } },
+    "assets_in_play": { "type": "array", "items": { "$ref": "#/$defs/asset_id" }, "uniqueItems": true },
+    "candidate_assets": { "type": "array", "items": { "$ref": "#/$defs/asset_id" }, "uniqueItems": true },
+    "environment_ref": { "anyOf": [{ "$ref": "#/$defs/relative_path" }, { "type": "null" }] },
+    "artifact_refs": { "type": "array", "items": { "$ref": "#/$defs/relative_path" }, "uniqueItems": true },
+    "source_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ref": { "$ref": "#/$defs/relative_path" },
+          "sha256": { "$ref": "#/$defs/sha256" }
+        },
+        "required": ["ref", "sha256"],
+        "additionalProperties": false
+      }
+    },
+    "prompt_version": { "type": "string", "minLength": 1 },
+    "input_sha256": { "$ref": "#/$defs/sha256" }
+  },
+  "required": ["schema_version", "episode_id", "source", "source_version", "task_id", "family_id", "arm", "attempt", "subtask_index", "task_prompt", "visible_context", "visible_constraints", "trajectory_slice", "assets_in_play", "candidate_assets", "environment_ref", "artifact_refs", "source_files", "prompt_version", "input_sha256"],
+  "additionalProperties": false,
+  "$defs": {
+    "asset_id": { "type": "string", "pattern": "^asset:(memory|skill|tool):[0-9a-f]{16}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "relative_path": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+" }
+  }
+}

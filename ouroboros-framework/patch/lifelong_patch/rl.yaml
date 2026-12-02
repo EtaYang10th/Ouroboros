@@ -1,0 +1,68 @@
+# lifelong_patch RL config — the DATASET half of configs/rl.yaml.
+#
+# Same two-file split as this patch's config.yaml (≈ configs/default.yaml): the
+# global configs/rl.yaml keeps the isolation switch, the rollout budget, the
+# reward shape and the whole training backend (model path, GPU topology, veRL
+# overrides) — deployment infrastructure that is not about any one benchmark.
+# What lives HERE is everything that is only true of LifelongAgentBench.
+#
+# Read by ouroboros.rl.config.load_patch_rl_config when configs/rl.yaml names
+# `patch: "lifelong"`. Only `dataset` and `env_config` are read; any other
+# section is ignored with a warning, so a patch can never reach into the
+# training backend or flip the RL switch. A leaf repeated in configs/rl.yaml
+# WINS over the value here, so an operator can still point one run at different
+# data without editing this file.
+
+# Per-env constructor knobs. Passed through to the env, so what is valid here
+# depends on the `env:` selected in configs/rl.yaml.
+env_config:
+  # Path to the rootless-sandbox implementation the env runs commands in (relative
+  # to the framework root). The lifelong_os env already defaults to the sandbox its
+  # own patch ships — the same one the run_bash seed tool and the offline scorer
+  # use, so an RL rollout practises in the SAME environment inference does. Set
+  # this only to point at a DIFFERENT sandbox implementation.
+  sandbox_module: "patch/lifelong_patch/base_SOP/tools/_sandbox.py"
+
+# Where the task rows live and which columns carry what. This is the whole
+# dataset contract: a new benchmark is a new patch with its own rl.yaml, not a
+# code change. Consumed by ouroboros.rl.data.ParquetTaskSpec.
+#
+# parquet_root / subset / item_id_prefix are REQUIRED — they decide WHICH rows RL
+# trains on, so the code carries no default for them and omitting one raises
+# MissingDatasetConfig instead of quietly selecting some other benchmark's data.
+# Everything else below is optional (column names have conventional defaults;
+# excluded_skills defaults to "drop nothing" and history_traj_dirs to "no history").
+dataset:
+  # <parquet_root>/<subset>/<parquet_name>. parquet_root is relative to the
+  # FRAMEWORK ROOT (not to this file) when not absolute.
+  parquet_root: "../../dataset/LifelongAgentBench_data"
+  subset: "os_interaction"
+  parquet_name: "train-00000-of-00001.parquet"
+
+  # Source column for each field of the env task dict.
+  index_column: "sample_index"
+  instruction_column: "instruction"
+  init_column: "initialization_command_item"
+  init_key: "script"
+  eval_column: "evaluation_info"
+  eval_item_key: "evaluation_command_item"
+  eval_script_key: "script"
+  skills_column: "skill_list"
+
+  # Namespaces the row index into an item_id, e.g. "os_interaction:12". Must
+  # match the prefix the offline trajectories use, or history lookup finds nothing.
+  item_id_prefix: "os_interaction"
+
+  # Rows declaring any of these skills are dropped OUTRIGHT. The rootless
+  # single-UID namespace cannot emulate real file ownership, so a grader that
+  # checks `stat %U/%G` fails even for a perfect answer — training on those would
+  # reward the model for satisfying the sandbox's defect. Keep in sync with
+  # calc_metrics_lab._USERNS_UNFAITHFUL_SKILLS, which now sits in THIS package
+  # (both halves of that pair are finally in one place).
+  excluded_skills:
+    ["chown", "chgrp", "addgroup", "adduser", "groupadd",
+     "useradd", "usermod", "chage", "gpasswd", "chsh"]
+
+  # Offline trajectory dumps used to estimate per-task success rate for the
+  # difficulty band. Relative to the framework root.
+  history_traj_dirs: ["results/lifelong/trajectories"]

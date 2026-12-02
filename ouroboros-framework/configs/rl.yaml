@@ -1,0 +1,95 @@
+# Opt-in RL training config. OURO_RL_ENABLED=1/0 overrides `enabled`.
+
+enabled: false
+
+# Domain environment lives in the patch named here, not in the core registry.
+patch: "lifelong"
+
+# Must be registered by the selected patch.
+env: "lifelong_os"
+
+# Dataset and environment settings live in patch/<patch>_patch/rl.yaml.
+# A leaf declared here overrides the patch's value.
+
+rollout:
+  max_turns: 8              # max agent<->env interaction turns per episode
+  step_timeout: 180         # per-command sandbox timeout (seconds)
+  init_timeout: 120         # per-episode init-script timeout (seconds)
+
+reward:
+  # ExitCodeReward uses the grading script's exit code as its terminal signal.
+  success_reward: 1.0       # terminal reward when the eval script exits 0
+  failure_reward: 0.0       # terminal reward otherwise
+  step_shaping: 0.0         # per-step bonus for a non-error command (0 => sparse only)
+
+# Training backend (rLLM + veRL + vLLM), imported only when RL is enabled.
+backend:
+  name: "rllm"              # rLLM (backend veRL 0.8.0, inference vLLM 0.22.1+cu129)
+  train_backend: "verl"     # rLLM AgentTrainer backend selector (verl 0.8.0)
+  # Role-bucketed advantage (rLLM @rllm.rollout(name=...) + estimator_map). The
+  # Worker channel is the multi-turn agentic trajectory; Manager push is a later
+  # single-step bandit channel (not yet wired here).
+  roles:
+    worker:
+      estimator: "grpo"     # GRPO-family trajectory-level estimator for Worker
+
+  # Model and hardware settings read by scripts/rl_train_milestone.py.
+  model:
+    path: "models/Qwen3.5-9B"   # relative paths resolve against the framework root
+  trainer:
+    n_gpus_per_node: 8       # single node, 8x A100 (40G/80G both fine for 9B+LoRA)
+    nnodes: 1
+
+  # LoRA: rank > 0 enables it.
+  lora:
+    rank: 32
+    alpha: 64
+    target_modules: "all-linear"
+
+  # Dotted veRL paths are Hydra overrides on rLLM's `unified` base config.
+  trainer_config:
+    "trainer.total_epochs": 1
+    # rllm.trainer.total_batches overrides this at runtime.
+    "trainer.total_training_steps": 40
+    "trainer.val_before_train": false
+    "trainer.logger": "[console]"             # console logger prints grad_norm + reward mean per step
+    # Persist checkpoints on shared storage; rllm.trainer.* sets the cadence.
+    "trainer.default_local_dir": "results/rl/ckpt_milestone"   # relative to the working dir: run from the framework root
+    "trainer.save_freq": 10
+    "trainer.test_freq": 1000
+    "data.train_batch_size": 8
+    # Keep in sync with the authoritative rllm.data.* limits below.
+    "data.max_prompt_length": 8192
+    "data.max_response_length": 4096
+    "actor_rollout_ref.actor.ppo_mini_batch_size": 8
+    "actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu": 1
+    "actor_rollout_ref.actor.optim.lr": 1e-6
+    "actor_rollout_ref.actor.use_kl_loss": false
+    "actor_rollout_ref.actor.entropy_coeff": 0.0
+    "actor_rollout_ref.actor.fsdp_config.param_offload": true
+    "actor_rollout_ref.actor.fsdp_config.optimizer_offload": true
+    "actor_rollout_ref.model.enable_gradient_checkpointing": true
+    "actor_rollout_ref.ref.fsdp_config.param_offload": true
+    "actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu": 1
+    "actor_rollout_ref.rollout.name": "vllm"
+    "actor_rollout_ref.rollout.mode": "async"
+    "actor_rollout_ref.rollout.tensor_model_parallel_size": 1
+    # Bound KV cache use while fitting the 8192 prompt + 4096 response budget.
+    "actor_rollout_ref.rollout.max_model_len": 32768
+    "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6
+    "actor_rollout_ref.rollout.enforce_eager": true
+    "actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu": 1
+    "actor_rollout_ref.rollout.n": 4          # GRPO group size (>=4; smoke used 2)
+    # Hydra requires '+' for keys absent from the struct-locked base schema.
+    "+actor_rollout_ref.rollout.repetition_penalty": 1.05
+    "algorithm.adv_estimator": "grpo"
+    "rllm.rejection_sample.enable": false
+    "rllm.workflow.n_parallel_tasks": 8
+    "rllm.data.train_batch_size": 8
+    # Authoritative rollout caps; rLLM copies these into veRL and vLLM.
+    "rllm.data.max_prompt_length": 8192
+    "rllm.data.max_response_length": 4096
+    # rLLM uses total_batches as the step ceiling.
+    "rllm.trainer.total_batches": 40
+    # Overrides veRL trainer.save_freq above.
+    "rllm.trainer.save_freq": 10

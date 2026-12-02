@@ -1,0 +1,484 @@
+# Ouroboros Framework - Dataset Configuration
+#
+# Register datasets for evaluation and training.
+# Paths are relative to the configs/ directory. Data lives under the project
+# root (configs/ -> ouroboros-framework/ -> code/ -> root), hence "../../../dataset/".
+#
+# `patch`: optional domain patch to activate for this dataset. It imports the
+# `<patch>_patch` package (e.g. lifelong_patch), which supplies domain prompt
+# addendums, seed assets, and a memory-tag taxonomy through the ouroboros.core.patch
+# seam. The dataloader module path also lives in that patch package. Omit
+# `patch` to run a dataset with the fully task-agnostic core.
+
+# results_subdir (optional): results land in results/<results_subdir>/<model tag>/
+# instead of results/<dataset key>/. The model tag comes from the role models in
+# effect for the run (one name if worker/judge/manager agree, else
+# exec-mgr-<m>_judge-<m> or exec-<m>_judge-<m>_mgr-<m>; endpoint ids are named via
+# model_labels in configs/models.yaml). Keys that share one data file share one
+# results_subdir. Unset = the old results/<dataset key>/ layout.
+datasets:
+  lifelong:
+    name: "LifelongAgentBench (DB / OS / KG)"
+    # data_path points at the subset root; the loader reads db_bench /
+    # os_interaction / knowledge_graph parquet under it. (HF csyq/LifelongAgentBench)
+    data_path: "../../../dataset/LifelongAgentBench_data"
+    dataloader: "patch.lifelong_patch.dataloader.lifelong_loader"
+    patch: "lifelong"
+    # Per-row identifier: the loader namespaces it as "<subset>:<sample_index>"
+    # (e.g. db_bench:0) and exposes it under context["item_id"], so --item works.
+    id_field: "item_id"
+
+
+  skills:
+    name: "SkillsBench (87 skill-use tasks)"
+    # data_path points at the tasks/ root; each subdir is one task package
+    # (task.md + environment/ + verifier/ + oracle/). Cloned from GitHub.
+    data_path: "../../../dataset/skillsbench/tasks"
+    dataloader: "patch.skills_patch.dataloader.skills_loader"
+    patch: "skills"
+    # Compare SEA with the benchmark's curated skills actually available.
+    # Set OURO_SKILL_MODE=no-skill for the separate no-skill condition.
+    skill_mode: "with-skill"
+    # Each task's folder name is its id, exposed under context["item_id"].
+    id_field: "item_id"
+
+
+  skills_noassets:
+    name: "SkillsBench no-asset control (same 87 tasks, own empty pool)"
+    data_path: "../../../dataset/skillsbench/tasks"
+    dataloader: "patch.skills_patch.dataloader.skills_loader"
+    patch: "skills"
+    # Keep the benchmark-provided skill condition identical to `skills`.
+    skill_mode: "with-skill"
+    id_field: "item_id"
+
+  skills_evo_rep1:
+    name: "SkillsBench evolution replicate 1 (same 87 tasks, isolated pool)"
+    data_path: "../../../dataset/skillsbench/tasks"
+    dataloader: "patch.skills_patch.dataloader.skills_loader"
+    patch: "skills"
+    skill_mode: "with-skill"
+    id_field: "item_id"
+
+  skills_evo_rep2:
+    name: "SkillsBench evolution replicate 2 (same 87 tasks, isolated pool)"
+    data_path: "../../../dataset/skillsbench/tasks"
+    dataloader: "patch.skills_patch.dataloader.skills_loader"
+    patch: "skills"
+    skill_mode: "with-skill"
+    id_field: "item_id"
+
+  skills_evo_rep3:
+    name: "SkillsBench evolution replicate 3 (same 87 tasks, isolated pool)"
+    data_path: "../../../dataset/skillsbench/tasks"
+    dataloader: "patch.skills_patch.dataloader.skills_loader"
+    patch: "skills"
+    skill_mode: "with-skill"
+    id_field: "item_id"
+
+
+  skillflow:
+    name: "SkillFlow (166 workflow tasks, 20 difficulty-ordered families)"
+    # data_path points at the FAMILY root: each subdir is a family holding
+    # ALL_TASK_DIFFICULTY_RANKING.json plus its 8-9 task packages
+    # (instruction.md + task.toml + environment/ + tests/ + solution/). The path
+    # keeps the HF snapshot's own _hf/test_tasks layout — the payload is 1.6GB, so
+    # flattening it would mean maintaining two copies.
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    # "<family>__<task>": task directory names are only unique WITHIN a family
+    # upstream (several families ship a harbor_gdpval_*). --item takes that form,
+    # and the driver passes one family's ids in ranking order.
+    id_field: "item_id"
+
+
+  skillflow_noassets:
+    name: "SkillFlow no-asset control (same 164 tasks, own empty pool)"
+    # The control arm for the evolved `skillflow` run. Identical data, loader and
+    # patch; a SEPARATE dataset name so `.sea/skillflow_noassets/` starts empty
+    # and the evolved pool under `.sea/skillflow/` is never read or written.
+    # Reaching the same condition with `--reset skillflow` would DELETE that pool,
+    # which is the evidence for the evolved arm.
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_evo_rep1:
+    name: "SkillFlow evolution replicate 1 (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_evo_rep2:
+    name: "SkillFlow evolution replicate 2 (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_evo_rep3:
+    name: "SkillFlow evolution replicate 3 (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  # Asset-type ablation (2026-11-19): same tasks and protocol as skillflow_evo_rep*,
+  # each with its own empty pool; which kinds are frozen comes from a --config-overlay.
+  skillflow_abl_noT:
+    name: "SkillFlow asset ablation: tool evolution frozen (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_noS:
+    name: "SkillFlow asset ablation: skill evolution frozen (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_noM:
+    name: "SkillFlow asset ablation: memory evolution frozen (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_onlyM:
+    name: "SkillFlow asset ablation: memory evolution only (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_onlyS:
+    name: "SkillFlow asset ablation: skill evolution only (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_onlyT:
+    name: "SkillFlow asset ablation: tool evolution only (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  # Repetitions 2 and 3 of the asset ablation (2026-11-22): same protocol, own empty pools.
+  skillflow_abl_noT_rep2:
+    name: "SkillFlow asset ablation rep2: tool evolution frozen (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_noS_rep2:
+    name: "SkillFlow asset ablation rep2: skill evolution frozen (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_noM_rep2:
+    name: "SkillFlow asset ablation rep2: memory evolution frozen (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_onlyM_rep2:
+    name: "SkillFlow asset ablation rep2: memory evolution only (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_onlyS_rep2:
+    name: "SkillFlow asset ablation rep2: skill evolution only (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_onlyT_rep2:
+    name: "SkillFlow asset ablation rep2: tool evolution only (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_noT_rep3:
+    name: "SkillFlow asset ablation rep3: tool evolution frozen (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_noS_rep3:
+    name: "SkillFlow asset ablation rep3: skill evolution frozen (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_noM_rep3:
+    name: "SkillFlow asset ablation rep3: memory evolution frozen (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_onlyM_rep3:
+    name: "SkillFlow asset ablation rep3: memory evolution only (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_onlyS_rep3:
+    name: "SkillFlow asset ablation rep3: skill evolution only (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_abl_onlyT_rep3:
+    name: "SkillFlow asset ablation rep3: tool evolution only (same 164 tasks, isolated pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  past_noassets:
+    name: "PAST-Bench no-asset control (204 episodes, own empty pool)"
+    data_path: "../../../dataset/past_bench/repo"
+    dataloader: "patch.past_patch.dataloader.past_loader"
+    patch: "past"
+    id_field: "item_id"
+
+
+  past_evo_rep1:
+    name: "PAST-Bench evolved repeat 1"
+    data_path: "../../../dataset/past_bench/repo"
+    dataloader: "patch.past_patch.dataloader.past_loader"
+    patch: "past"
+    id_field: "item_id"
+
+
+  past_evo_rep2:
+    name: "PAST-Bench evolved repeat 2"
+    data_path: "../../../dataset/past_bench/repo"
+    dataloader: "patch.past_patch.dataloader.past_loader"
+    patch: "past"
+    id_field: "item_id"
+
+
+  past_evo_rep3:
+    name: "PAST-Bench evolved repeat 3"
+    data_path: "../../../dataset/past_bench/repo"
+    dataloader: "patch.past_patch.dataloader.past_loader"
+    patch: "past"
+    id_field: "item_id"
+
+
+  past_noassets_rerun:
+    name: "PAST-Bench no-asset control rerun (frozen, verifier scores only)"
+    data_path: "../../../dataset/past_bench/repo"
+    dataloader: "patch.past_patch.dataloader.past_loader"
+    patch: "past"
+    id_field: "item_id"
+
+
+  past_evo_rerun_rep1:
+    name: "PAST-Bench evolved rerun 1 (isolated services)"
+    data_path: "../../../dataset/past_bench/repo"
+    dataloader: "patch.past_patch.dataloader.past_loader"
+    patch: "past"
+    id_field: "item_id"
+
+
+  past_evo_rerun_rep2:
+    name: "PAST-Bench evolved rerun 2 (isolated services)"
+    data_path: "../../../dataset/past_bench/repo"
+    dataloader: "patch.past_patch.dataloader.past_loader"
+    patch: "past"
+    id_field: "item_id"
+
+
+  past_evo_rerun_rep3:
+    name: "PAST-Bench evolved rerun 3 (isolated services)"
+    data_path: "../../../dataset/past_bench/repo"
+    dataloader: "patch.past_patch.dataloader.past_loader"
+    patch: "past"
+    id_field: "item_id"
+
+
+  past:
+    name: "PAST-Bench self-evolve (204 episodes, 26 families)"
+    # data_path is the upstream CLONE root, not a data file: the loader reads
+    # self-evolve-tasks-v2/<ability>/<family>/{family.yaml,<episode>/task.yaml}
+    # under it, and the service layer spawns mock_services/<svc>/server.py from
+    # the same root. Populated by cloning the benchmark to dataset/past_bench/repo.
+    data_path: "../../../dataset/past_bench/repo"
+    dataloader: "patch.past_patch.dataloader.past_loader"
+    patch: "past"
+    # The loader namespaces each episode as "<family_id>__<episode>" (e.g.
+    # SM06_temporary_exception_pollution__cold_exception_baseline), because
+    # episode directory names repeat across families. --item takes that form.
+    id_field: "item_id"
+
+
+  appworld_noassets:
+    name: "AppWorld no-asset control (same splits, own empty pool)"
+    data_path: "../../../dataset/appworld"
+    dataloader: "patch.appworld_patch.dataloader.appworld_loader"
+    patch: "appworld"
+    id_field: "item_id"
+    appworld_splits: ["test_normal", "test_challenge"]
+
+
+  appworld_evo_rep1:
+    name: "AppWorld evolved repeat 1"
+    data_path: "../../../dataset/appworld"
+    dataloader: "patch.appworld_patch.dataloader.appworld_loader"
+    patch: "appworld"
+    id_field: "item_id"
+    appworld_splits: ["test_normal", "test_challenge"]
+
+
+  appworld_evo_rep2:
+    name: "AppWorld evolved repeat 2"
+    data_path: "../../../dataset/appworld"
+    dataloader: "patch.appworld_patch.dataloader.appworld_loader"
+    patch: "appworld"
+    id_field: "item_id"
+    appworld_splits: ["test_normal", "test_challenge"]
+
+
+  appworld_evo_rep3:
+    name: "AppWorld evolved repeat 3"
+    data_path: "../../../dataset/appworld"
+    dataloader: "patch.appworld_patch.dataloader.appworld_loader"
+    patch: "appworld"
+    id_field: "item_id"
+    appworld_splits: ["test_normal", "test_challenge"]
+
+
+  appworld_gpt61_noassets:
+    name: "AppWorld no-asset control, gpt-6.1-sol (own empty pool)"
+    data_path: "../../../dataset/appworld"
+    dataloader: "patch.appworld_patch.dataloader.appworld_loader"
+    patch: "appworld"
+    id_field: "item_id"
+    appworld_splits: ["test_normal", "test_challenge"]
+
+
+  appworld_gpt61_evo:
+    name: "AppWorld evolved, gpt-6.1-sol (own pool from empty)"
+    data_path: "../../../dataset/appworld"
+    dataloader: "patch.appworld_patch.dataloader.appworld_loader"
+    patch: "appworld"
+    id_field: "item_id"
+    appworld_splits: ["test_normal", "test_challenge"]
+
+  appworld_claude55_noassets:
+    name: "AppWorld no-asset control, claude-sonnet-5-5 (own empty pool)"
+    data_path: "../../../dataset/appworld"
+    dataloader: "patch.appworld_patch.dataloader.appworld_loader"
+    patch: "appworld"
+    id_field: "item_id"
+    appworld_splits: ["test_normal", "test_challenge"]
+
+  appworld_claude55_evo:
+    name: "AppWorld evolved, claude-sonnet-5-5 (own pool from empty)"
+    data_path: "../../../dataset/appworld"
+    dataloader: "patch.appworld_patch.dataloader.appworld_loader"
+    patch: "appworld"
+    id_field: "item_id"
+    appworld_splits: ["test_normal", "test_challenge"]
+
+  # Second/third backbone runs on PAST-Bench and SkillFlow. Each arm has its own
+  # empty pool so no Gemini pool is read or written.
+  past_gpt61_noassets:
+    name: "PAST-Bench no-asset control, gpt-6.1-sol (own empty pool)"
+    data_path: "../../../dataset/past_bench/repo"
+    dataloader: "patch.past_patch.dataloader.past_loader"
+    patch: "past"
+    id_field: "item_id"
+
+  past_gpt61_evo:
+    name: "PAST-Bench evolution, gpt-6.1-sol (own pool from empty)"
+    data_path: "../../../dataset/past_bench/repo"
+    dataloader: "patch.past_patch.dataloader.past_loader"
+    patch: "past"
+    id_field: "item_id"
+
+  past_claude55_noassets:
+    name: "PAST-Bench no-asset control, claude-sonnet-5-5 (own empty pool)"
+    data_path: "../../../dataset/past_bench/repo"
+    dataloader: "patch.past_patch.dataloader.past_loader"
+    patch: "past"
+    id_field: "item_id"
+
+  past_claude55_evo:
+    name: "PAST-Bench evolution, claude-sonnet-5-5 (own pool from empty)"
+    data_path: "../../../dataset/past_bench/repo"
+    dataloader: "patch.past_patch.dataloader.past_loader"
+    patch: "past"
+    id_field: "item_id"
+
+  skillflow_gpt61_noassets:
+    name: "SkillFlow no-asset control, gpt-6.1-sol (own empty pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_gpt61_evo:
+    name: "SkillFlow evolution, gpt-6.1-sol (own pool from empty)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_claude55_noassets:
+    name: "SkillFlow no-asset control, claude-sonnet-5-5 (own empty pool)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+  skillflow_claude55_evo:
+    name: "SkillFlow evolution, claude-sonnet-5-5 (own pool from empty)"
+    data_path: "../../../dataset/skillflow/_hf/test_tasks"
+    dataloader: "patch.skillflow_patch.dataloader.skillflow_loader"
+    patch: "skillflow"
+    id_field: "item_id"
+
+
+  appworld:
+    name: "AppWorld (interactive coding over 9 app APIs)"
+    data_path: "../../../dataset/appworld"
+    dataloader: "patch.appworld_patch.dataloader.appworld_loader"
+    patch: "appworld"
+    # Upstream task ids ("3d9a636_1") are globally unique, so they ARE the
+    # item_id and --item takes them directly.
+    id_field: "item_id"
+    # Which upstream splits to load. test_normal is the headline number;
+    # train/dev carry full ground truth and are what to develop against.
+    appworld_splits: ["test_challenge"]
+
+  scienceworld:
+    name: "ScienceWorld (science task solving with text commands)"
+    data_path: "patch/scienceworld_patch/dataset"
+    dataloader: "patch.scienceworld_patch.dataloader.scienceworld_loader"
+    patch: "scienceworld"
+    id_field: "id"
+    # Which split to load: train/dev/test
+    split: "test"

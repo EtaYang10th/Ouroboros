@@ -1,0 +1,42 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+build/
+dist/
+
+# Run output and local state
+ouroboros-framework/results/
+ouroboros-framework/save/
+ouroboros-framework/.sea/
+ouroboros-framework/.qdrant-initialized
+ouroboros-framework/snapshots/
+ouroboros-framework/external/
+ouroboros-MCP/.pool/
+ouroboros-MCP/ouroboros_mcp/resources/models/
+snapshots/
+
+# Local benchmark data and reports (contain internal case references)
+ouroboros-framework/agent-benchmark/data/
+ouroboros-framework/agent-benchmark/reports/**/*.json
+ouroboros-framework/patch/scienceworld_patch/runs/
+
+# API keys and secrets
+.env
+*.env
+!*.env.example
+*.key
+
+# Logs and runtime files
+*.log
+*.pid
+*.lock
+
+# Editor and OS
+.vscode/
+.DS_Store

@@ -1,0 +1,35 @@
+# Retired private source: keep any leftover local code, data, cases, manifests
+# and reports out of version control.
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+/adapters/golden.py
+/extraction/build_golden.py
+/extraction/build_golden_judge_manager.py
+/extraction/build_golden_suite.py
+/extraction/audit_golden_funnel.py
+/extraction/build_golden_subtasks.py
+/extraction/build_harmful_extension.py
+/scoring/golden_score.py
+/runtime/golden_baseline_agent.py
+/runtime/golden_environment.py
+/scoring/golden_score_suite.py
+/data/golden/
+/prompts/golden*
+/reports/golden*
+/tests/fixtures/golden/
+/tests/test_golden*.py
+/tests/test_audit_golden_funnel.py
+
+# Defensive patterns for any Golden outputs written to generic locations.
+/data/fixtures/golden/
+/data/graders/golden/
+/data/asset_blobs/golden/
+/data/episodes/golden*/
+/data/judge/*/golden*
+/data/manager/*/golden*
+/data/worker/*/golden*
+/data/manifests/*golden*
+/data/manifests/all_sources*
+/data/source_index_golden*
+/reports/all_sources*

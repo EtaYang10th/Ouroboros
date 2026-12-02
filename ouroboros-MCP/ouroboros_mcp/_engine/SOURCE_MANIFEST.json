@@ -1,0 +1,539 @@
+{
+  "format_version": 1,
+  "description": "Private MCP engine copied from a working-tree snapshot; source_commit is populated only when the exact source bytes match that commit. Dirty and untracked files are identified explicitly.",
+  "created_at": "2026-10-26T02:17:10.719493+00:00",
+  "source_repository_head_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+  "source_snapshot_sha256": "4cb9e02cdae16317ab7a8b5525c0da2dc5cc5101b45bf700237d7a6c89661222",
+  "source_module_count": 32,
+  "source_config_count": 2,
+  "import_namespace": "ouroboros_mcp._engine",
+  "files": [
+    {
+      "source_path": "ouroboros-framework/ouroboros/__init__.py",
+      "destination_path": "ouroboros_mcp/_engine/__init__.py",
+      "source_sha256": "8e74db7287eec4b701d7d383fd55a8e73a68444652fcdf4cda6dc5d2aa26bc1c",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "8e74db7287eec4b701d7d383fd55a8e73a68444652fcdf4cda6dc5d2aa26bc1c",
+      "vendored_initial_sha256": "8e74db7287eec4b701d7d383fd55a8e73a68444652fcdf4cda6dc5d2aa26bc1c",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/__init__.py",
+      "destination_path": "ouroboros_mcp/_engine/core/__init__.py",
+      "source_sha256": "f034f027598fc72316c568870d69aba25d679beb1dea11158a7b5533d819d440",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "f034f027598fc72316c568870d69aba25d679beb1dea11158a7b5533d819d440",
+      "vendored_initial_sha256": "f034f027598fc72316c568870d69aba25d679beb1dea11158a7b5533d819d440",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/clock.py",
+      "destination_path": "ouroboros_mcp/_engine/core/clock.py",
+      "source_sha256": "adf1c6dc1c4f684431b46fafb7b19f81229a785c0b8bd54a75f34042bb403d70",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "adf1c6dc1c4f684431b46fafb7b19f81229a785c0b8bd54a75f34042bb403d70",
+      "vendored_initial_sha256": "adf1c6dc1c4f684431b46fafb7b19f81229a785c0b8bd54a75f34042bb403d70",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/config.py",
+      "destination_path": "ouroboros_mcp/_engine/core/config.py",
+      "source_sha256": "8b3315d7030d60cbef27c2c0a86b4735ec1dc4211505205ea3e012ed1a8aa2d6",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "c435032ae96eefb07745afd9aeed3b7fd755e07a",
+      "source_sha256_at_base_commit": "d513b97c774ec6b6dae55e2d8636b03fba42ca46084fc87d3a24433500af36fc",
+      "vendored_initial_sha256": "0f8a7ed7bd1ca07ecb33729666d9032f355679500cfbdda585fa1cd6022a5c25",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 1
+        },
+        {
+          "kind": "resource_path",
+          "detail": "Locate default config resources under ouroboros_mcp/_engine/configs."
+        },
+        {
+          "kind": "relative_embedding_resource",
+          "detail": "Resolve only dot-prefixed local_model values against the private _CONFIG_DIR; Hugging Face model IDs and absolute paths retain their original interpretation."
+        }
+      ],
+      "vendored_adapted_sha256": "a5ae9d9ffc424ad99b5d3b67d04dd46cf8695e938e647d7677b879e98ad3cb88"
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/delivery.py",
+      "destination_path": "ouroboros_mcp/_engine/core/delivery.py",
+      "source_sha256": "4a1e9c04e9550ed6d5ea8f54bd45a6c9840742156763891c49228abf0fd35b68",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "4a1e9c04e9550ed6d5ea8f54bd45a6c9840742156763891c49228abf0fd35b68",
+      "vendored_initial_sha256": "4a1e9c04e9550ed6d5ea8f54bd45a6c9840742156763891c49228abf0fd35b68",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/embeddings.py",
+      "destination_path": "ouroboros_mcp/_engine/core/embeddings.py",
+      "source_sha256": "2ca744f9912d3557c8d5cc3fdae80903167cd237a752c60fd173e3f5745214ea",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "c435032ae96eefb07745afd9aeed3b7fd755e07a",
+      "source_sha256_at_base_commit": "c656c29ea0d4dff46550670f053fbc515db094c3977c6e2d55fea34f9cf343f7",
+      "vendored_initial_sha256": "f99109ca6a73064e58437de18847815f95e56693727c7307824d9c2500acee7c",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 1
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/llm.py",
+      "destination_path": "ouroboros_mcp/_engine/core/llm.py",
+      "source_sha256": "2853b89774a4069f31f9289664099f97ceaae1910749eb0f005afcf7a8ae5100",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "2853b89774a4069f31f9289664099f97ceaae1910749eb0f005afcf7a8ae5100",
+      "vendored_initial_sha256": "b6c83bfb11c4188389fc67cfc7523ffc2fcb0d26d52acc334c366e00c636dfdb",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 2
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/parsing.py",
+      "destination_path": "ouroboros_mcp/_engine/core/parsing.py",
+      "source_sha256": "a42bec3e49974cbb078c94c40c2d34fb739ed260703fda2773445f95d1824a48",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "12bbe119e6b2ca01212894dcd6e55f21037ec02a75afa6759d63dff7c5992806",
+      "vendored_initial_sha256": "a42bec3e49974cbb078c94c40c2d34fb739ed260703fda2773445f95d1824a48",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/patch.py",
+      "destination_path": "ouroboros_mcp/_engine/core/patch.py",
+      "source_sha256": "0fa372d286b96917ba20d6b49eaa98cc22582af41f3463499bbec4c005b7a87b",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "7e8348bdea751bfbfd1f3208fe7540abaac3c0c649d806ea48d85d432ce916a4",
+      "vendored_initial_sha256": "0fa372d286b96917ba20d6b49eaa98cc22582af41f3463499bbec4c005b7a87b",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/prompts.py",
+      "destination_path": "ouroboros_mcp/_engine/core/prompts.py",
+      "source_sha256": "5f47900b198b462c8fff98a31440151cabb5a13021ebea2489a1cf70f3742d2c",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "a592a802ff96be7b7c027aed41691949e2796e68aee3904e33b2a4e0ed1f9e79",
+      "vendored_initial_sha256": "c4b9fa8423b3d6818a30ef757884a4ac4445ff20b1d0c40714d0390a418ee218",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 4
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/schemas.py",
+      "destination_path": "ouroboros_mcp/_engine/core/schemas.py",
+      "source_sha256": "47a574a836c2741bcd79bd41296cbc2f3e1b4f5dcc9892b3b6ccf1a1cd176171",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "c435032ae96eefb07745afd9aeed3b7fd755e07a",
+      "source_sha256_at_base_commit": "3d916578ddedea14b1d301e4718bb76847a113adc7a3e8957fd4226508a184c2",
+      "vendored_initial_sha256": "b3133283bad014197988f8a7bc11df2355ba37d6f5f46c18efdb1ed8134d69a7",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 1
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/sharding.py",
+      "destination_path": "ouroboros_mcp/_engine/core/sharding.py",
+      "source_sha256": "85e958c0ee0b4aa0439db22809562cf6bdf5a5fb98c7d32ea5a213a325ac8747",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "85e958c0ee0b4aa0439db22809562cf6bdf5a5fb98c7d32ea5a213a325ac8747",
+      "vendored_initial_sha256": "bcae06e5a3411d88f528d7d631e99dd370292170de1df91ff0038a12714caebf",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 2
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/store_file.py",
+      "destination_path": "ouroboros_mcp/_engine/core/store_file.py",
+      "source_sha256": "9fefe2c54cd0c559c0fb8ffa8a7a915a020b50d0cefff83ce305264f65715286",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "9fefe2c54cd0c559c0fb8ffa8a7a915a020b50d0cefff83ce305264f65715286",
+      "vendored_initial_sha256": "9fefe2c54cd0c559c0fb8ffa8a7a915a020b50d0cefff83ce305264f65715286",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/task_view.py",
+      "destination_path": "ouroboros_mcp/_engine/core/task_view.py",
+      "source_sha256": "e97b6d3c66bdd4ef1dc14c99ac6e1c41af89845ebad19dc1359f98f83cf84ae6",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "e97b6d3c66bdd4ef1dc14c99ac6e1c41af89845ebad19dc1359f98f83cf84ae6",
+      "vendored_initial_sha256": "e97b6d3c66bdd4ef1dc14c99ac6e1c41af89845ebad19dc1359f98f83cf84ae6",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/text_patch.py",
+      "destination_path": "ouroboros_mcp/_engine/core/text_patch.py",
+      "source_sha256": "75ddbbda76c5da86d31a20644bef36d05ab9e1ca00bade834e502351690da296",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "75ddbbda76c5da86d31a20644bef36d05ab9e1ca00bade834e502351690da296",
+      "vendored_initial_sha256": "75ddbbda76c5da86d31a20644bef36d05ab9e1ca00bade834e502351690da296",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/verifier.py",
+      "destination_path": "ouroboros_mcp/_engine/core/verifier.py",
+      "source_sha256": "a7ddb83f23166758b9553ec92aed277a9856b7a85097b2c849469503d901e702",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "359ed3be899aa108de1a0d94ef8a3f2de5d315116270893efa66c7a400f62e46",
+      "vendored_initial_sha256": "a7ddb83f23166758b9553ec92aed277a9856b7a85097b2c849469503d901e702",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/evolution/__init__.py",
+      "destination_path": "ouroboros_mcp/_engine/evolution/__init__.py",
+      "source_sha256": "cce1515c35fc3fa535d735fe52fc82bdbe46e1a6fe7d38711c80c44bdf704650",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "cce1515c35fc3fa535d735fe52fc82bdbe46e1a6fe7d38711c80c44bdf704650",
+      "vendored_initial_sha256": "cce1515c35fc3fa535d735fe52fc82bdbe46e1a6fe7d38711c80c44bdf704650",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/evolution/asset_buckets.py",
+      "destination_path": "ouroboros_mcp/_engine/evolution/asset_buckets.py",
+      "source_sha256": "26ada3bbdc1d07847a42ac44d55471914a7422c3031dd9e4b4f537921ecf7ab8",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "26ada3bbdc1d07847a42ac44d55471914a7422c3031dd9e4b4f537921ecf7ab8",
+      "vendored_initial_sha256": "26ada3bbdc1d07847a42ac44d55471914a7422c3031dd9e4b4f537921ecf7ab8",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/evolution/asset_events.py",
+      "destination_path": "ouroboros_mcp/_engine/evolution/asset_events.py",
+      "source_sha256": "ebf0a34930e695971e6b5203de3bcd341412b2fd945c72e918062f025f88097b",
+      "source_state": "untracked",
+      "source_commit": null,
+      "source_base_commit": null,
+      "source_sha256_at_base_commit": null,
+      "vendored_initial_sha256": "cbd144ec6c511ef75fc5cec0d6716738d540c6c63aa93a3d48a79347aa11f196",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 2
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/evolution/asset_lifecycle.py",
+      "destination_path": "ouroboros_mcp/_engine/evolution/asset_lifecycle.py",
+      "source_sha256": "e76c4f890d392972eb24542ea01a414f2462f7db36a7d66867a015d936cc0ddc",
+      "source_state": "untracked",
+      "source_commit": null,
+      "source_base_commit": null,
+      "source_sha256_at_base_commit": null,
+      "vendored_initial_sha256": "e76c4f890d392972eb24542ea01a414f2462f7db36a7d66867a015d936cc0ddc",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/evolution/memory_vault.py",
+      "destination_path": "ouroboros_mcp/_engine/evolution/memory_vault.py",
+      "source_sha256": "f866549b9ec132afa85eb661e1169c71b49e96fcbf7203a86ae6e1e3dc295cf8",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "c435032ae96eefb07745afd9aeed3b7fd755e07a",
+      "source_sha256_at_base_commit": "e0ecd235aaedf940bed0036a928806f30f0d112efe090e66b76f8e9631b4fbdf",
+      "vendored_initial_sha256": "a4725c49c5ebf6d128d519993b257d93f70b2343b6d30675d3b5b0767b64a0f1",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 25
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/evolution/skill_packer.py",
+      "destination_path": "ouroboros_mcp/_engine/evolution/skill_packer.py",
+      "source_sha256": "c3fb0280170b2d09abf170295db00b7b89aedbdbd125c594f7cc43a76e8909e9",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "ba306d7a77bdbe7d5b3a9531b285a565883256faeedfa9f7bb64975e1a629c10",
+      "vendored_initial_sha256": "138915fc86cb1f057b9b5310d2afcb26f65e1c6a136086ba2a37a3a5e63aff99",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 12
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/evolution/tool_forge.py",
+      "destination_path": "ouroboros_mcp/_engine/evolution/tool_forge.py",
+      "source_sha256": "a926a966182a79325511d05ad07f51f095029df1def571704fdffbbcb0f8a03a",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "28cb56cb8d2a95f0bcf94f15f36c683ee75dac5af82f55f0c019535b8ae51f4a",
+      "vendored_initial_sha256": "c405e54fbe67cbfe0a047592580e6d11974b01795a7a64736d0e54ac01479d3a",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 9
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/evolution/tool_registry.py",
+      "destination_path": "ouroboros_mcp/_engine/evolution/tool_registry.py",
+      "source_sha256": "524a62350b5c8cb68a4386b6de4862f57f1564cbc79902024754f8af9e4381bb",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "d65f94c35b3364fef9c39c63356d7aba202f607100628204a8724a73ee7d1635",
+      "vendored_initial_sha256": "dbb6e20feff0294bf47235591300a3683264c3f4ea0d99340632f0e3dea34bd9",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 8
+        },
+        {
+          "kind": "portable_tool_paths",
+          "detail": "Resolve registry code_path values against the tools data directory in memory, persist pool-internal paths relatively, and fall back to bundled code when a legacy external absolute path no longer exists. Normalize content revisions and persisted-row fingerprint checks so tool review and markers remain valid after relocating a pool."
+        }
+      ],
+      "vendored_adapted_sha256": "2fe6cf20412078b2c1748e883cb270d7b42933c13fb9d9a2fc0e85ac54caf851"
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/runtime/__init__.py",
+      "destination_path": "ouroboros_mcp/_engine/runtime/__init__.py",
+      "source_sha256": "627576f503a5d9faadcf61c6e7a4df102826b872d807c37f0e912d4b40c5903e",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "627576f503a5d9faadcf61c6e7a4df102826b872d807c37f0e912d4b40c5903e",
+      "vendored_initial_sha256": "d5836ed786b81c4b5dc0ef8edba383d637413c95e444986d51deeb25172b2448",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 3
+        },
+        {
+          "kind": "package_exports",
+          "detail": "Export Judge, Manager and InjectedContext without importing Worker or its execution stack."
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/runtime/asset_writes.py",
+      "destination_path": "ouroboros_mcp/_engine/runtime/asset_writes.py",
+      "source_sha256": "29cc819f91d630b866097915b76c40cadd7abfe1687f82999b93decae86958a3",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "29cc819f91d630b866097915b76c40cadd7abfe1687f82999b93decae86958a3",
+      "vendored_initial_sha256": "29cc819f91d630b866097915b76c40cadd7abfe1687f82999b93decae86958a3",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/runtime/injected_context.py",
+      "destination_path": "ouroboros_mcp/_engine/runtime/injected_context.py",
+      "source_sha256": "ac2b4aa1b75902842abe56188f506e5a9303e6f60bb91d14669ca36e6dac7675",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "ac2b4aa1b75902842abe56188f506e5a9303e6f60bb91d14669ca36e6dac7675",
+      "vendored_initial_sha256": "ac2b4aa1b75902842abe56188f506e5a9303e6f60bb91d14669ca36e6dac7675",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/runtime/judge.py",
+      "destination_path": "ouroboros_mcp/_engine/runtime/judge.py",
+      "source_sha256": "4e9adaf47cfc64c11f9e4f64b2693c628d51c3ffa5fbc2ba9ded15f17a20af97",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "131046d59ce55ba9a7c8daed66f8b66065882f9d6962e165d109d21f092eece0",
+      "vendored_initial_sha256": "68dd60081eaa5dbac93a2260450df8bcbdc80621fbb93e90ec90e4a72320cc95",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 8
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/runtime/manager.py",
+      "destination_path": "ouroboros_mcp/_engine/runtime/manager.py",
+      "source_sha256": "5656bb1105da607e0dd19e844940ce07260092f5a3bfb134e942a07b7bfb0cf8",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "c435032ae96eefb07745afd9aeed3b7fd755e07a",
+      "source_sha256_at_base_commit": "629db7a8272ddaf1ef3928894c45435dd8ef29598851182f3a9fed265c80dde5",
+      "vendored_initial_sha256": "1a395c7e0906db648acd8a98fadb30358d2264702d3ab7e8efd45b15ed2fcc1b",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 30
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/runtime/task_assets.py",
+      "destination_path": "ouroboros_mcp/_engine/runtime/task_assets.py",
+      "source_sha256": "eab855b040fe981e3cc0e7aaa60b9179c1adf1b9f519965e82355617ff1a19de",
+      "source_state": "untracked",
+      "source_commit": null,
+      "source_base_commit": null,
+      "source_sha256_at_base_commit": null,
+      "vendored_initial_sha256": "bf232a60b0c9d73fa3bb8af256de7ffe07396c92b4837bc2bf47b7ed2281da31",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 8
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/runtime/task_feedback.py",
+      "destination_path": "ouroboros_mcp/_engine/runtime/task_feedback.py",
+      "source_sha256": "be646104ec1ee8b14bda8bc8acae777ba61f4cfd4ddeda409f692f864155af50",
+      "source_state": "untracked",
+      "source_commit": null,
+      "source_base_commit": null,
+      "source_sha256_at_base_commit": null,
+      "vendored_initial_sha256": "a8ff9493972efbf0a3caf25315a319d2bd320a816b1fe3b75ddf28e4f7d2eb60",
+      "local_modifications": [
+        {
+          "kind": "import_namespace",
+          "from": "ouroboros",
+          "to": "ouroboros_mcp._engine",
+          "statement_count": 4
+        }
+      ]
+    },
+    {
+      "source_path": "ouroboros-framework/configs/default.yaml",
+      "destination_path": "ouroboros_mcp/_engine/configs/default.yaml",
+      "source_sha256": "726e7b958405652ff6d01b5a0c26b3ba5a3dbfba1eb2f18fc9ced56dcc3a04c9",
+      "source_state": "modified",
+      "source_commit": null,
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "a07a1d385da1bee15bbad2ef3f1e0c6086d251091d187d5920f07fcc446b86a4",
+      "vendored_initial_sha256": "726e7b958405652ff6d01b5a0c26b3ba5a3dbfba1eb2f18fc9ced56dcc3a04c9",
+      "local_modifications": []
+    },
+    {
+      "source_path": "ouroboros-framework/configs/models.yaml",
+      "destination_path": "ouroboros_mcp/_engine/configs/models.yaml",
+      "source_sha256": "6ed8a8a93006e28e16d2f123eb27c7bf10aa0b9087e7fa9ec01859c16c85eba7",
+      "source_state": "unchanged",
+      "source_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_base_commit": "3fbd236ba0e01dcd27cddb411bb5c2ebb257faca",
+      "source_sha256_at_base_commit": "6ed8a8a93006e28e16d2f123eb27c7bf10aa0b9087e7fa9ec01859c16c85eba7",
+      "vendored_initial_sha256": "6ed8a8a93006e28e16d2f123eb27c7bf10aa0b9087e7fa9ec01859c16c85eba7",
+      "local_modifications": [
+        {
+          "kind": "embedding_resource_default",
+          "detail": "Replace the source-machine absolute embedding path with the downloadable sentence-transformers/all-MiniLM-L6-v2 model ID."
+        }
+      ],
+      "vendored_adapted_sha256": "f0c723aa707f56ba4eb54448d022c983c2b0b96cd5bed534c4ac594e54d13d38"
+    },
+    {
+      "source_path": "ouroboros-framework/ouroboros/core/keyword_pack.py",
+      "destination_path": "ouroboros_mcp/_engine/core/keyword_pack.py",
+      "source_sha256": "061e0df00da74da3d27cfe16011f63bef81ea6a1d7ef7aa5c127609d574a6ad4",
+      "source_state": "untracked",
+      "source_commit": null,
+      "source_base_commit": null,
+      "source_sha256_at_base_commit": null,
+      "vendored_initial_sha256": "061e0df00da74da3d27cfe16011f63bef81ea6a1d7ef7aa5c127609d574a6ad4",
+      "local_modifications": []
+    }
+  ],
+  "vendored_initial_sha256_note": "Digest immediately after namespace/resource/export adaptation. Later local changes must be recorded separately and need not match this initial digest.",
+  "vendored_adapted_sha256_note": "When present, the digest after additional resource adaptations described in local_modifications; vendored_initial_sha256 remains the initial namespace/resource/export copy digest.",
+  "syncs": [
+    {
+      "date": "2026-11-24",
+      "base_commit": "c435032ae96eefb07745afd9aeed3b7fd755e07a",
+      "files": [
+        "core/keyword_pack.py",
+        "core/schemas.py",
+        "core/embeddings.py",
+        "evolution/memory_vault.py",
+        "runtime/manager.py",
+        "core/config.py"
+      ],
+      "what": "Keyword pack synced from the main framework working tree: keyword_pack.py; Memory.keyword_pack; keyword_text full-text field, keyword_hits / set_payload_fields, and word matching in local (file) Qdrant mode, whose own MatchText is a case-sensitive substring test; rarity ranking and pack upkeep in MemoryVault; task keywords in Manager; the config fields. Only namespace rewrites differ from the source, plus config.py's existing local modifications. The MCP turns the pack on through retrieval.keyword_pack (default true)."
+    }
+  ]
+}

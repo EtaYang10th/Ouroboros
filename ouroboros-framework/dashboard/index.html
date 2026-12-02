@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ouroboros Evolution Dashboard</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <div id="workspace">
+    <aside id="history-rail" class="history-rail" aria-label="Tasks">
+      <div class="rail-head">
+        <span>Tasks</span>
+        <strong id="history-count-mini" class="count-pill">0</strong>
+        <button id="rail-manage-btn" class="rail-manage-btn" type="button" title="Select and delete trajectories">Manage</button>
+      </div>
+      <div id="rail-manage-bar" class="rail-manage-bar" hidden>
+        <button id="rail-select-all" type="button">All</button>
+        <button id="rail-select-none" type="button">None</button>
+        <button id="rail-delete" class="danger" type="button" disabled>Delete (0)</button>
+        <span class="manage-count" id="rail-manage-count">0 selected</span>
+      </div>
+      <div id="history-content" class="rail-grid">
+        <div class="empty-state">No tasks yet</div>
+      </div>
+      <div id="history-detail" class="history-detail" hidden></div>
+    </aside>
+
+    <aside id="inspector-panel" class="panel inspector-panel">
+      <div class="inspector-owner"><span class="role-tag manager">MANAGER</span>Evolving Assets</div>
+      <nav class="inspector-tabs" aria-label="Inspector sections">
+        <button class="inspector-tab active" type="button" data-inspector="memory">
+          <span>Memory Vault</span>
+          <span id="memory-count" class="count-pill">0</span>
+        </button>
+        <button class="inspector-tab" type="button" data-inspector="skills">
+          <span>Skills</span>
+          <span id="skills-count" class="count-pill">0</span>
+        </button>
+        <button class="inspector-tab" type="button" data-inspector="registry">
+          <span>Tool Registry</span>
+          <span id="registry-count" class="count-pill">0</span>
+        </button>
+      </nav>
+      <div id="inspector-content" class="inspector-content">
+        <div class="empty-state">Waiting for state...</div>
+      </div>
+    </aside>
+
+    <main class="main-stage">
+      <header id="status-bar" class="shell-header">
+        <div class="brand" title="Back to home (submit a new task)">
+          <div class="brand-mark"><img src="../figure/ouroboros.png" alt="Ouroboros"></div>
+          <div>
+            <h1>Ouroboros Evolution Dashboard</h1>
+          </div>
+        </div>
+        <div class="status-actions">
+          <span id="freeze-bar" class="freeze-bar" title="Asset freeze switch (evolution.freeze_assets): freeze = only block newly-added evolved assets; amend/scoring/retire/retrieval continue as usual"></span>
+          <a id="arch-link" class="badge arch-link" href="ouroboros_architecture.html" title="View the three-role functions, Prompts and adjustable param config">Model Config &rarr;</a>
+          <span id="agent-role" class="badge role">--</span>
+          <span id="agent-status" class="badge idle">IDLE</span>
+          <span id="timestamp" class="timestamp">--</span>
+          <span id="connection" class="badge connected">LIVE</span>
+          <div id="model-badges" class="model-badges" title="Models driving each agent role (configs/models.yaml)">
+            <span id="model-badge-worker" class="badge model-badge"><span class="model-role">Worker</span><span class="model-name">--</span></span>
+            <span id="model-badge-manager" class="badge model-badge"><span class="model-role">Manager</span><span class="model-name">--</span></span>
+            <span id="model-badge-judge" class="badge model-badge"><span class="model-role">Judge</span><span class="model-name">--</span></span>
+          </div>
+        </div>
+      </header>
+
+      <section id="task-composer" class="task-composer" aria-label="Submit a new task">
+        <div class="tc-title">Give Ouroboros a task!</div>
+        <div class="tc-hint">Its planning, execution, adjudication and asset evolution show up here in real time. View past tasks on the left.<br>
+          Click <a class="tc-cfg" href="ouroboros_architecture.html">Model Config</a> to edit prompts, configs and memory tags.</div>
+        <div class="tc-shell">
+          <textarea id="tc-input" class="tc-input" rows="1"
+            placeholder="Describe your task; video / images supported. (Enter to submit, Shift+Enter for newline)"></textarea>
+          <div id="tc-attach-row" class="tc-attach-row"></div>
+          <div class="tc-actions">
+            <input id="tc-file" type="file" accept="video/*,image/*" hidden>
+            <button id="tc-attach-btn" class="tc-attach-btn" type="button" title="Upload video / image">＋ Media</button>
+            <span id="tc-msg" class="tc-msg"></span>
+            <button id="tc-send" class="tc-send" type="button">Submit Task</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="replay-banner" class="replay-banner" aria-label="Replay mode">
+        <div class="replay-label">
+          <span class="replay-eyebrow">Replaying finished task</span>
+          <span id="replay-query" class="replay-query">--</span>
+        </div>
+        <button id="replay-back-btn" class="replay-back-btn" type="button">Back to live</button>
+      </section>
+
+      <section id="role-pipeline" class="role-pipeline" aria-label="Three-role pipeline" style="display:none;">
+        <div class="role-stage" data-role="worker">
+          <div class="role-stage-name">WORKER</div>
+          <div class="role-stage-desc">Planner + Executor · do the task</div>
+        </div>
+        <div class="role-arrow">&rarr;</div>
+        <div class="role-stage" data-role="judge">
+          <div class="role-stage-name">JUDGE</div>
+          <div class="role-stage-desc">Adjudicate + error attribution + asset keep/retire</div>
+        </div>
+        <div class="role-arrow">&rarr;</div>
+        <div class="role-stage" data-role="manager">
+          <div class="role-stage-name">MANAGER</div>
+          <div class="role-stage-desc">Write memory/skills · execute deletions</div>
+        </div>
+      </section>
+
+      <section id="task-panel" class="task-hero">
+        <div id="task-content">
+          <div class="task-empty">Waiting for task...</div>
+        </div>
+      </section>
+
+      <section id="plan-panel" class="panel" style="display:none;">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2><span class="role-tag worker">WORKER</span>Plan</h2>
+            <p>Subtask breakdown and retrieved SOPs</p>
+          </div>
+          <span id="plan-count" class="count-pill">0</span>
+        </div>
+        <div id="plan-content" style="padding:14px 18px;"></div>
+      </section>
+
+      <section id="trajectory-panel" class="panel trajectory-panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2><span class="role-tag worker">WORKER</span>Live Trajectory</h2>
+            <p>Grouped by subtask, click a header to collapse</p>
+          </div>
+          <span id="trajectory-count" class="count-pill">0</span>
+        </div>
+        <div id="timeline-content" class="trajectory-scroll">
+          <div class="empty-state">No steps yet</div>
+        </div>
+      </section>
+
+      <section id="judge-panel" class="panel" style="display:none;">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2><span class="role-tag judge">JUDGE</span>Verdict &amp; Attribution</h2>
+            <p>One semantic pass over the whole trajectory (task-level, runs once)</p>
+          </div>
+          <span id="reflection-badge" class="badge idle">--</span>
+        </div>
+        <div id="judge-content" style="padding:14px 18px;"></div>
+      </section>
+
+      <section id="manager-panel" class="panel" style="display:none;">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2><span class="role-tag manager">MANAGER</span>Asset Lifecycle</h2>
+            <p>Executes Judge rulings: retirements + what this run produced</p>
+          </div>
+          <span id="manager-badge" class="count-pill">0</span>
+        </div>
+        <div id="manager-content" style="padding:14px 18px;"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

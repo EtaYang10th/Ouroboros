@@ -1,0 +1,2 @@
+runtime:
+  max_parallel_tasks: 4

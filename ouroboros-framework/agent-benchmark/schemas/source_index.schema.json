@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "source_index.schema.json",
+  "title": "Benchmark source index record v1",
+  "description": "One JSONL record. Paths are repository-relative.",
+  "oneOf": [
+    { "$ref": "#/$defs/source_summary" },
+    { "$ref": "#/$defs/task" },
+    { "$ref": "#/$defs/trajectory" },
+    { "$ref": "#/$defs/asset_snapshot" },
+    { "$ref": "#/$defs/catalog_issue" }
+  ],
+  "$defs": {
+    "source": {
+      "enum": ["lifelong", "skillsbench", "appworld", "past", "skillflow"]
+    },
+    "status": {
+      "enum": ["available", "missing", "ungradeable"]
+    },
+    "relative_path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+"
+    },
+    "nullable_path": {
+      "anyOf": [{ "$ref": "#/$defs/relative_path" }, { "type": "null" }]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "nullable_sha256": {
+      "anyOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }]
+    },
+    "common": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "const": 1 },
+        "record_type": { "type": "string" },
+        "source": { "$ref": "#/$defs/source" },
+        "source_version": { "type": "string", "minLength": 1 },
+        "status": { "$ref": "#/$defs/status" },
+        "missing_reasons": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
+      },
+      "required": ["schema_version", "record_type", "source", "source_version", "status", "missing_reasons"]
+    },
+    "source_summary": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "const": 1 },
+        "record_type": { "const": "source_summary" },
+        "source": { "$ref": "#/$defs/source" },
+        "status": { "$ref": "#/$defs/status" },
+        "missing_reasons": { "$ref": "#/$defs/common/properties/missing_reasons" },
+        "source_version": { "type": ["string", "null"] },
+        "config_ref": { "$ref": "#/$defs/nullable_path" },
+        "task_count": { "type": "integer", "minimum": 0 },
+        "trajectory_count": { "type": "integer", "minimum": 0 },
+        "eligible_trajectory_count": { "type": "integer", "minimum": 0 },
+        "asset_snapshot_count": { "type": "integer", "minimum": 0 },
+        "missing_count": { "type": "integer", "minimum": 0 },
+        "catalog_issue_count": { "type": "integer", "minimum": 0 },
+        "verifier_kind": { "type": "string", "minLength": 1 }
+      },
+      "required": ["schema_version", "record_type", "source", "status", "missing_reasons", "source_version", "task_count", "trajectory_count", "eligible_trajectory_count", "asset_snapshot_count", "missing_count", "catalog_issue_count", "verifier_kind"],
+      "additionalProperties": false
+    },
+    "task": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "const": 1 },
+        "record_type": { "const": "task" },
+        "source": { "$ref": "#/$defs/source" },
+        "source_version": { "type": "string", "minLength": 1 },
+        "status": { "$ref": "#/$defs/status" },
+        "missing_reasons": { "$ref": "#/$defs/common/properties/missing_reasons" },
+        "task_id": { "type": "string", "minLength": 1 },
+        "family_id": { "type": ["string", "null"] },
+        "task_ref": { "$ref": "#/$defs/nullable_path" },
+        "task_sha256": { "$ref": "#/$defs/nullable_sha256" },
+        "locator": { "type": ["string", "integer", "null"] },
+        "environment_refs": { "type": "array", "items": { "$ref": "#/$defs/relative_path" }, "uniqueItems": true },
+        "verifier_kind": { "type": "string", "minLength": 1 },
+        "trajectory_count": { "type": "integer", "minimum": 0 },
+        "eligible_trajectory_count": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["schema_version", "record_type", "source", "source_version", "status", "missing_reasons", "task_id", "family_id", "task_ref", "task_sha256", "locator", "environment_refs", "verifier_kind", "trajectory_count", "eligible_trajectory_count"],
+      "additionalProperties": false
+    },
+    "trajectory": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "const": 1 },
+        "record_type": { "const": "trajectory" },
+        "source": { "$ref": "#/$defs/source" },
+        "source_version": { "type": "string", "minLength": 1 },
+        "status": { "$ref": "#/$defs/status" },
+        "missing_reasons": { "$ref": "#/$defs/common/properties/missing_reasons" },
+        "task_id": { "type": "string", "minLength": 1 },
+        "trajectory_ref": { "$ref": "#/$defs/nullable_path" },
+        "trajectory_sha256": { "$ref": "#/$defs/nullable_sha256" },
+        "arm": { "type": "string", "minLength": 1 },
+        "attempt": { "type": "integer", "minimum": 0 },
+        "run_meta": {
+          "type": "object",
+          "properties": {
+            "dataset": { "type": ["string", "null"] },
+            "traj_dirname": { "type": ["string", "null"] },
+            "run_id": { "type": ["string", "null"] },
+            "frozen": { "type": ["boolean", "null"] },
+            "verifier_id": { "type": ["string", "null"] }
+          },
+          "additionalProperties": false
+        },
+        "task_exists": { "type": "boolean" }
+      },
+      "required": ["schema_version", "record_type", "source", "source_version", "status", "missing_reasons", "task_id", "trajectory_ref", "trajectory_sha256", "arm", "attempt", "run_meta", "task_exists"],
+      "additionalProperties": false
+    },
+    "catalog_issue": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "const": 1 },
+        "record_type": { "const": "catalog_issue" },
+        "source": { "$ref": "#/$defs/source" },
+        "source_version": { "type": "string", "minLength": 1 },
+        "status": { "const": "missing" },
+        "missing_reasons": { "$ref": "#/$defs/common/properties/missing_reasons" },
+        "issue_kind": { "enum": ["csv_item_id_missing", "csv_item_id_duplicate"] },
+        "row_number": { "type": "integer", "minimum": 2 },
+        "task_id": { "type": ["string", "null"] }
+      },
+      "required": ["schema_version", "record_type", "source", "source_version", "status", "missing_reasons", "issue_kind", "row_number", "task_id"],
+      "additionalProperties": false
+    },
+    "asset_snapshot": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "const": 1 },
+        "record_type": { "const": "asset_snapshot" },
+        "source": { "$ref": "#/$defs/source" },
+        "source_version": { "type": "string", "minLength": 1 },
+        "status": { "$ref": "#/$defs/status" },
+        "missing_reasons": { "$ref": "#/$defs/common/properties/missing_reasons" },
+        "snapshot_ref": { "$ref": "#/$defs/nullable_path" },
+        "snapshot_sha256": { "$ref": "#/$defs/nullable_sha256" },
+        "arm": { "type": ["string", "null"] },
+        "file_count": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["schema_version", "record_type", "source", "source_version", "status", "missing_reasons", "snapshot_ref", "file_count"],
+      "additionalProperties": false
+    }
+  }
+}

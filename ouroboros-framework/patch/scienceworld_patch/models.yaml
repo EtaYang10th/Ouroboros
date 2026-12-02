@@ -1,0 +1,3 @@
+llm:
+  default_model: "gemini-3.7-flash"
+  api_key_env: "OURO_LLM_API_KEY_2"

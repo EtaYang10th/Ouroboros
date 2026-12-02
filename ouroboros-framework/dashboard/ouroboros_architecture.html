@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ouroboros · Three-Role Functions &amp; Prompt Overview</title>
+<style>
+/* ── Global ── */
+*{ box-sizing:border-box; margin:0; padding:0; }
+:root{
+  --ink:#1e293b; --sub:#64748b; --bg:#eef2f7; --line:#e2e8f0;
+  --worker:#2563eb; --worker-bg:#eff6ff;
+  --judge:#d97706;  --judge-bg:#fffbeb;
+  --manager:#059669;--manager-bg:#ecfdf5;
+  --tool:#7c3aed;   --tool-bg:#f5f3ff;
+  --skill:#db2777;  --skill-bg:#fdf2f8;
+  --mem:#0891b2;    --mem-bg:#ecfeff;
+}
+body{
+  font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",
+    -apple-system,system-ui,sans-serif;
+  color:var(--ink); line-height:1.5;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(37,99,235,0.05), transparent 34%),
+    radial-gradient(circle at 88% 2%, rgba(5,150,105,0.05), transparent 36%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+#app{ max-width:1780px; margin:0 auto; padding:20px 22px 30px; }
+/* ── Horizontal layout: left pipeline diagram + right params sidebar ── */
+#layout{ display:flex; gap:18px; align-items:flex-start; }
+#board-col{ flex:1 1 auto; min-width:0; }
+/* ── Title + legend + tip ── */
+#hd{ text-align:center; margin-bottom:18px; position:relative; }
+#back-dash{
+  position:absolute; left:0; top:50%; transform:translateY(-50%);
+  font-size:13px; font-weight:600; color:var(--manager);
+  text-decoration:none; padding:7px 14px; border-radius:10px;
+  border:1px solid var(--line); background:#fff;
+  box-shadow:0 2px 8px rgba(15,23,42,.05);
+  transition:background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+#back-dash:hover{ background:var(--manager-bg); border-color:var(--manager); transform:translateY(-50%) translateX(-2px); }
+#hd .t{ font-size:25px; font-weight:800; letter-spacing:-0.01em;
+  background:linear-gradient(120deg, var(--ink) 20%, var(--manager) 100%);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+#hd .s{ font-size:13px; color:var(--sub); margin-top:6px; }
+#legend{ display:flex; flex-wrap:wrap; gap:16px; justify-content:center;
+  margin-top:20px; font-size:12px; color:var(--sub); }
+#legend span{ display:inline-flex; align-items:center; gap:6px; }
+#legend i{ width:13px; height:13px; border-radius:4px; display:inline-block; }
+.tip{ font-size:12px; color:var(--sub); text-align:center; margin-top:12px; }
+/* ── Stage: triangular absolute-positioned layout (mimicking the SVG version) ── */
+#board{ position:relative; width:100%; }
+#stage{ position:relative; width:100%; height:840px;
+  background:
+    radial-gradient(circle at 1px 1px, #e6ebf2 1px, transparent 0) 0 0/24px 24px,
+    #ffffff;
+  border:1px solid var(--line); border-radius:18px;
+  box-shadow:0 8px 30px rgba(15,23,42,.06); }
+#wires{ position:absolute; inset:0; width:100%; height:100%;
+  pointer-events:none; z-index:1; overflow:visible; }
+.node{ position:absolute; transform:translate(-50%,-50%); z-index:2; }
+/* ── Big box: one Agent (fixed width, compact) ── */
+.agent{ width:300px;
+  border:1.5px solid var(--line); border-radius:16px; padding:13px;
+  background:#fff; box-shadow:0 6px 22px rgba(15,23,42,.07);
+  display:flex; flex-direction:column; }
+.agent .a-hd{ display:flex; align-items:baseline; gap:7px;
+  padding-bottom:8px; margin-bottom:9px; border-bottom:2px solid var(--line); }
+.agent .a-name{ font-size:15.5px; font-weight:700; }
+.agent .a-file{ font-size:9.5px; color:var(--sub);
+  font-family:ui-monospace,"SF Mono",monospace; }
+.agent .a-tag{ margin-left:auto; font-size:9.5px; color:#fff;
+  padding:2px 8px; border-radius:9px; white-space:nowrap; }
+/* Big box colors */
+.agent.worker{ border-color:var(--worker); }
+.agent.worker .a-name{ color:var(--worker); } .agent.worker .a-tag{ background:var(--worker); }
+.agent.judge{ border-color:var(--judge); }
+.agent.judge .a-name{ color:var(--judge); } .agent.judge .a-tag{ background:var(--judge); }
+.agent.manager{ border-color:var(--manager); }
+.agent.manager .a-name{ color:var(--manager); } .agent.manager .a-tag{ background:var(--manager); }
+/* ── Small box: one function (compact single line, details on hover) ── */
+.func{ border:1px solid var(--line); border-radius:8px;
+  padding:6px 9px; margin-bottom:6px; cursor:help; background:#fcfcfd;
+  transition:border-color .15s, box-shadow .15s, background .15s;
+  display:flex; align-items:center; gap:7px; }
+.func:last-child{ margin-bottom:0; }
+.func:hover{ box-shadow:0 3px 10px rgba(0,0,0,.12); background:#fff; }
+.func .f-seq{ font-size:10px; font-weight:700; min-width:22px; height:18px;
+  padding:0 5px; border-radius:6px; display:inline-flex; align-items:center;
+  justify-content:center; color:#fff; flex:0 0 auto; font-variant-numeric:tabular-nums; }
+.func .f-seq.sub{ background:transparent !important; border:1.5px solid currentColor;
+  color:currentColor; }
+.func .f-name{ font-size:12px; font-weight:600; }
+.func .f-dot{ margin-left:auto; width:7px; height:7px; border-radius:50%;
+  flex:0 0 auto; background:#cbd5e1; }
+.func .f-dot.has{ background:currentColor; }
+/* Small box gets a left bar colored by its owning agent */
+.agent.worker .func{ border-left:3px solid var(--worker); color:var(--worker); }
+.agent.judge .func{ border-left:3px solid var(--judge); color:var(--judge); }
+.agent.manager .func{ border-left:3px solid var(--manager); color:var(--manager); }
+.func .f-name{ color:var(--ink); }
+.func:hover{ border-color:currentColor; }
+/* ── Asset pool (the three layers managed by the Manager + external) ── */
+.assets{ width:250px;
+  border:2px dashed #cbd5e1; border-radius:14px; padding:11px;
+  background:#fbfdff; display:flex; flex-direction:column; gap:7px; }
+.assets .as-hd{ font-size:12.5px; font-weight:700; color:var(--ink); }
+.assets .as-sub{ font-size:9.5px; color:var(--sub); margin-top:-3px;
+  line-height:1.4; }
+.layer{ border:1px solid var(--line); border-radius:8px; padding:7px 9px;
+  cursor:help; transition:box-shadow .15s, border-color .15s; }
+.layer:hover{ box-shadow:0 3px 10px rgba(0,0,0,.12); }
+.layer .l-name{ font-size:12px; font-weight:600; }
+.layer .l-sub{ font-size:9.5px; color:var(--sub);
+  font-family:ui-monospace,monospace; }
+.layer.tool{ border-left:3px solid var(--tool); background:var(--tool-bg); }
+.layer.tool .l-name{ color:var(--tool); }
+.layer.skill{ border-left:3px solid var(--skill); background:var(--skill-bg); }
+.layer.skill .l-name{ color:var(--skill); }
+.layer.memory{ border-left:3px solid var(--mem); background:var(--mem-bg); }
+.layer.memory .l-name{ color:var(--mem); }
+.layer.ext{ border-style:dashed; border-left:3px solid #94a3b8; background:#f1f5f9; }
+.layer.ext .l-name{ color:#475569; }
+/* ── SVG wires + edge labels (mimicking the SVG-version data flow) ── */
+/* Wires are made into "flowing dashes": continuously flowing along the arrow
+   direction, making the data-flow direction obvious at a glance and more lively.
+   All wires share uniform thickness, dash rhythm and glow, distinguishing
+   main/secondary links only by flow speed. */
+.edge{ fill:none; stroke-width:2.2; stroke-linecap:round;
+  stroke-dasharray:9 7; animation:dashFlow 1.1s linear infinite;
+  filter:drop-shadow(0 0 2.5px currentColor); }
+.edge.thin{ animation-duration:1.3s; }
+.edge.bold{ animation-duration:.85s; }
+@keyframes dashFlow{ to{ stroke-dashoffset:-32; } }
+@media (prefers-reduced-motion:reduce){ .edge{ animation:none; } }
+.edge-label{ font-size:11px; font-weight:600; }
+.edge-label-bg{ fill:#ffffff; opacity:.9;
+  filter:drop-shadow(0 1px 2px rgba(15,23,42,.10)); }
+/* Labels gently "breathe" with the wire, reinforcing the flow feel without stealing focus. */
+.edge-label-group{ animation:labelPulse 2.6s ease-in-out infinite; }
+@keyframes labelPulse{ 0%,100%{ opacity:.78; } 50%{ opacity:1; } }
+@media (prefers-reduced-motion:reduce){ .edge-label-group{ animation:none; } }
+/* ── Hover popover: shows description + the real Prompt ── */
+#pop{ position:fixed; z-index:100; width:660px; max-width:94vw;
+  max-height:84vh; overflow:hidden; display:flex; flex-direction:column;
+  background:#fff; border:1px solid #d1d5db; border-radius:12px;
+  box-shadow:0 12px 40px rgba(0,0,0,.22); pointer-events:none; }
+#pop.hidden{ display:none; }
+/* Locked state: interactive (scrollable), heavier border/shadow, shows the lock bar and close button */
+#pop.locked{ pointer-events:auto; border-color:#94a3b8;
+  box-shadow:0 16px 48px rgba(0,0,0,.30); }
+#pop .p-lockbar{ display:none; }
+#pop.locked .p-lockbar{ display:flex; align-items:center; gap:6px;
+  padding:6px 12px; background:#f1f5f9; border-bottom:1px solid var(--line);
+  font-size:10.5px; color:var(--sub); flex:0 0 auto; }
+#pop .p-close{ margin-left:auto; cursor:pointer; border:none; background:none;
+  font-size:17px; line-height:1; color:var(--sub); padding:0 2px; }
+#pop .p-close:hover{ color:var(--ink); }
+#pop .p-hd{ padding:13px 16px 11px; border-bottom:1px solid var(--line);
+  flex:0 0 auto; max-height:46vh; overflow:auto; }
+#pop .p-name{ font-size:15px; font-weight:700; }
+#pop .p-call{ font-size:11px; color:var(--sub);
+  font-family:ui-monospace,monospace; margin-top:2px; }
+/* Description area: structured layout (one sentence per line / tags / ①②③ list), replacing one long blob. */
+#pop .p-desc{ font-size:13px; color:#374151; margin-top:10px; line-height:1.7; }
+#pop .p-desc .d-tag{ display:inline-block; font-weight:700; color:var(--ink);
+  background:#f1f5f9; border-radius:6px; padding:1px 8px; margin:2px 0;
+  font-size:12px; }
+#pop .p-desc .d-line{ margin:5px 0; }
+#pop .p-desc .d-item{ margin:4px 0 4px 4px; padding-left:20px; position:relative; }
+#pop .p-desc .d-item .d-num{ position:absolute; left:0; top:0; font-weight:700;
+  color:var(--manager); }
+#pop .p-desc .d-item .d-key{ font-weight:600; color:var(--ink); }
+#pop .p-plabel{ font-size:10.5px; color:var(--sub); text-transform:uppercase;
+  letter-spacing:.6px; padding:9px 16px 4px; flex:0 0 auto; }
+#pop pre{ margin:0 16px 15px; padding:12px 13px; overflow:auto;
+  background:#0f172a; color:#e2e8f0; border-radius:8px; flex:1 1 auto;
+  font-family:ui-monospace,"SF Mono",Consolas,monospace; font-size:11px;
+  line-height:1.55; white-space:pre-wrap; word-break:break-word; }
+#pop .p-noprompt{ margin:4px 16px 16px; font-size:12px; color:var(--sub);
+  font-style:italic; }
+#pop .p-accent{ height:4px; flex:0 0 auto; }
+/* prompt source constant name (follows the short key) */
+#pop .p-const{ font-family:ui-monospace,monospace; font-size:9.5px;
+  color:var(--sub); background:#f1f5f9; padding:1px 6px; border-radius:5px;
+  margin-left:4px; }
+/* Locked-state inline editor */
+#pop .p-edit{ margin:0 16px 15px; display:flex; flex-direction:column; gap:7px;
+  flex:1 1 auto; min-height:0; }
+#pop .p-ta{ width:100%; min-height:220px; flex:1 1 auto; resize:vertical;
+  padding:12px 13px; background:#0f172a; color:#e2e8f0; border:1px solid #334155;
+  border-radius:8px; font-family:ui-monospace,"SF Mono",Consolas,monospace;
+  font-size:11px; line-height:1.55;
+  white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere; }
+#pop .p-ta:focus{ outline:none; border-color:#64748b; }
+#pop .p-editbar{ display:flex; align-items:center; gap:8px; flex:0 0 auto; }
+#pop .p-status{ font-size:11px; color:var(--sub); margin-right:auto; }
+#pop .p-status.ok{ color:var(--manager); font-weight:600; }
+#pop .p-status.err{ color:#dc2626; font-weight:600; }
+#pop .p-save,#pop .p-reset{ font-size:11px; font-weight:600; cursor:pointer;
+  padding:5px 12px; border-radius:7px; border:1px solid var(--line);
+  background:#fff; color:var(--ink); transition:background .14s,border-color .14s; }
+#pop .p-save{ background:var(--manager); border-color:var(--manager); color:#fff; }
+#pop .p-save:hover{ filter:brightness(1.06); }
+#pop .p-save:disabled{ opacity:.5; cursor:default; }
+#pop .p-reset:hover{ border-color:var(--sub); background:#f8fafc; }
+/* ── Adjustable params panel (online editor for configs/default.yaml) ── */
+/* Height aligns with the left "box" (#stage): the top sticks with sticky,
+   the bottom doesn't exceed the left box; if content overflows the panel
+   scrolls internally (supports scroll-down), so the outer height doesn't
+   matter and the bottom won't sprawl. */
+#params{ flex:0 0 460px; width:460px; align-self:flex-start;
+  display:flex; flex-direction:column;
+  border:1px solid var(--line); border-radius:18px;
+  background:#fff; overflow:hidden; box-shadow:0 8px 30px rgba(15,23,42,.06);
+  position:sticky; top:16px; max-height:calc(100vh - 32px); }
+#params-hd{ display:flex; align-items:center; gap:14px;
+  padding:14px 18px; border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#fbfdff,#f4f7fb);
+  flex:0 0 auto; }
+#params-hd .pp-title{ font-size:14.5px; font-weight:700; color:var(--ink); }
+#params-hd .pp-sub{ font-size:10.5px; color:var(--sub); margin-top:2px;
+  line-height:1.4; font-family:ui-monospace,monospace; }
+.pp-state{ margin-left:auto; font-size:10px; color:var(--sub);
+  white-space:nowrap; text-align:right; }
+.pp-state.ok{ color:var(--manager); font-weight:600; }
+.pp-state.err{ color:#dc2626; font-weight:600; }
+/* Sidebar body: allow scroll wheel */
+#params-body{ flex:1 1 auto; overflow-y:auto; overflow-x:hidden;
+  padding:4px 0; }
+.pp-empty{ padding:18px 16px; font-size:12px; color:var(--sub);
+  font-style:italic; }
+/* Section grouping (by yaml top-level key) */
+.pp-sec{ border-top:1px solid var(--line); }
+.pp-sec:first-child{ border-top:none; }
+.pp-sec-hd{ display:flex; align-items:center; gap:8px; cursor:pointer;
+  padding:10px 16px; user-select:none; transition:background .12s; }
+.pp-sec-hd:hover{ background:#f8fafc; }
+.pp-sec-hd .pp-caret{ font-size:9px; color:var(--sub); width:10px;
+  transition:transform .15s; flex:0 0 auto; }
+.pp-sec.collapsed .pp-caret{ transform:rotate(-90deg); }
+.pp-sec-hd .pp-sec-name{ font-size:12.5px; font-weight:700; color:var(--manager);
+  font-family:ui-monospace,monospace; }
+.pp-sec-hd .pp-sec-count{ font-size:10px; color:var(--sub);
+  background:#f1f5f9; border-radius:9px; padding:1px 7px; }
+.pp-sec-hd .pp-ro{ font-size:9px; color:#b45309; background:#fffbeb;
+  border:1px solid #fde68a; border-radius:9px; padding:1px 6px; }
+.pp-sec-hd .pp-sec-desc{ font-size:10px; color:var(--sub);
+  margin-left:auto; text-align:right; max-width:120px; line-height:1.3;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pp-sec-body{ padding:0 16px 10px; }
+.pp-sec.collapsed .pp-sec-body{ display:none; }
+/* Sub-section header inside a multi-section category (e.g. Worker = planner+executor+...) */
+.pp-subsec{ margin-top:4px; }
+.pp-subsec-hd{ display:flex; align-items:baseline; gap:8px; padding:8px 0 2px;
+  border-top:1px solid var(--line); margin-top:6px; }
+.pp-subsec:first-child .pp-subsec-hd{ border-top:none; margin-top:0; }
+.pp-subsec-name{ font-size:11px; font-weight:700; color:var(--sub);
+  font-family:ui-monospace,monospace; text-transform:uppercase; letter-spacing:.5px; }
+.pp-subsec-desc{ font-size:9.5px; color:var(--sub); margin-left:auto;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:200px; }
+/* Single param row: sidebar is wide enough, left meta + right control in two columns */
+.pp-row{ display:grid; grid-template-columns:1fr auto; column-gap:14px;
+  align-items:start; padding:9px 0; border-top:1px dashed #eef2f7; }
+.pp-row:first-child{ border-top:none; }
+.pp-meta{ min-width:0; }
+.pp-key{ font-size:12px; font-weight:600; color:var(--ink);
+  font-family:ui-monospace,monospace; word-break:break-all; }
+.pp-key .pp-type{ font-size:9px; font-weight:600; color:var(--tool);
+  background:var(--tool-bg); border-radius:5px; padding:1px 5px; margin-left:5px;
+  font-family:ui-monospace,monospace; }
+.pp-cmt{ font-size:10.5px; color:var(--sub); margin-top:3px; line-height:1.45; }
+.pp-ctrl{ display:flex; flex-direction:column; align-items:flex-end; gap:5px;
+  flex:0 0 auto; }
+.pp-input{ width:150px; font-size:12px; padding:5px 8px;
+  border-radius:7px; border:1px solid var(--line); background:#fff;
+  color:var(--ink); font-family:ui-monospace,monospace; }
+.pp-input:focus{ outline:none; border-color:var(--manager); }
+.pp-input:disabled{ background:#f1f5f9; color:var(--sub); cursor:not-allowed; }
+.pp-input.dirty{ border-color:var(--judge); background:#fffbeb; }
+.pp-act{ display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+.pp-save,.pp-revert{ font-size:10.5px; font-weight:600; cursor:pointer;
+  padding:4px 9px; border-radius:7px; border:1px solid var(--line);
+  background:#fff; color:var(--ink); transition:background .12s,border-color .12s; }
+.pp-save{ background:var(--manager); border-color:var(--manager); color:#fff; }
+.pp-save:hover{ filter:brightness(1.06); }
+.pp-save:disabled,.pp-revert:disabled{ opacity:.4; cursor:default; }
+.pp-revert:hover:not(:disabled){ border-color:var(--sub); background:#f8fafc; }
+.pp-msg{ font-size:10.5px; min-height:14px; text-align:right; }
+.pp-msg.ok{ color:var(--manager); font-weight:600; }
+.pp-msg.err{ color:#dc2626; font-weight:600; }
+/* ── Sidebar tab switching (Model Config / Memory Tags) ── */
+.pp-tabs{ display:flex; gap:4px; }
+.pp-tab{ font-size:13px; font-weight:700; cursor:pointer; border:none;
+  background:none; color:var(--sub); padding:4px 2px; margin-right:10px;
+  border-bottom:2px solid transparent; transition:color .12s,border-color .12s; }
+.pp-tab:hover{ color:var(--ink); }
+.pp-tab.active{ color:var(--manager); border-bottom-color:var(--manager); }
+#tags-body{ flex:1 1 auto; overflow-y:auto; overflow-x:hidden; padding:4px 0; }
+/* ── Memory tags editor ── */
+.mt-note{ font-size:10.5px; color:var(--sub); line-height:1.5;
+  padding:10px 16px 6px; }
+.mt-scalar{ padding:8px 16px; border-top:1px solid var(--line); }
+.mt-scalar:first-child{ border-top:none; }
+.mt-scalar .mt-label{ font-size:11.5px; font-weight:700; color:var(--ink);
+  font-family:ui-monospace,monospace; }
+.mt-scalar .mt-sub{ font-size:10px; color:var(--sub); margin:2px 0 6px;
+  line-height:1.4; }
+.mt-scalar textarea{ width:100%; resize:vertical; min-height:34px; font-size:11.5px;
+  padding:6px 9px; border-radius:7px; border:1px solid var(--line); background:#fff;
+  color:var(--ink); font-family:ui-monospace,monospace; line-height:1.5; }
+.mt-scalar textarea:focus{ outline:none; border-color:var(--manager); }
+.mt-scalar input[type=text]{ width:100%; font-size:11.5px; padding:6px 9px;
+  border-radius:7px; border:1px solid var(--line); background:#fff; color:var(--ink);
+  font-family:ui-monospace,monospace; }
+.mt-scalar input[type=text]:focus{ outline:none; border-color:var(--manager); }
+/* axis card */
+.mt-axis{ margin:10px 12px; border:1px solid var(--line); border-radius:10px;
+  overflow:hidden; }
+.mt-axis-hd{ display:flex; align-items:center; gap:8px; padding:8px 10px;
+  background:#f8fafc; border-bottom:1px solid var(--line); }
+.mt-axis-hd .mt-axis-name{ flex:1 1 auto; font-size:12px; font-weight:700;
+  color:var(--manager); font-family:ui-monospace,monospace; padding:4px 7px;
+  border:1px solid var(--line); border-radius:6px; background:#fff; }
+.mt-axis-hd .mt-axis-name:focus{ outline:none; border-color:var(--manager); }
+.mt-axis-body{ padding:8px 10px; }
+.mt-axis-desc{ width:100%; resize:vertical; min-height:30px; font-size:11px;
+  padding:5px 8px; border-radius:6px; border:1px solid var(--line); background:#fff;
+  color:var(--sub); font-family:inherit; line-height:1.5; margin-bottom:8px; }
+.mt-axis-desc:focus{ outline:none; border-color:var(--manager); }
+/* one tag under an axis: key + definition */
+.mt-val{ border:1px dashed #e2e8f0; border-radius:8px; padding:7px 8px;
+  margin-bottom:7px; }
+.mt-val-hd{ display:flex; align-items:center; gap:6px; margin-bottom:5px; }
+.mt-val-key{ flex:1 1 auto; font-size:11.5px; font-weight:600; color:var(--ink);
+  font-family:ui-monospace,monospace; padding:4px 7px; border:1px solid var(--line);
+  border-radius:6px; background:#fff; }
+.mt-val-key:focus{ outline:none; border-color:var(--manager); }
+.mt-val-def{ width:100%; resize:vertical; min-height:34px; font-size:11px;
+  padding:5px 8px; border-radius:6px; border:1px solid var(--line); background:#fff;
+  color:var(--ink); font-family:inherit; line-height:1.5; }
+.mt-val-def:focus{ outline:none; border-color:var(--manager); }
+.mt-del{ flex:0 0 auto; cursor:pointer; border:1px solid var(--line);
+  background:#fff; color:#dc2626; font-size:11px; font-weight:700; border-radius:6px;
+  width:22px; height:22px; line-height:1; transition:background .12s,border-color .12s; }
+.mt-del:hover{ background:#fef2f2; border-color:#fca5a5; }
+.mt-add{ font-size:10.5px; font-weight:600; cursor:pointer; color:var(--manager);
+  border:1px dashed var(--manager); background:#fff; border-radius:7px;
+  padding:4px 10px; transition:background .12s; }
+.mt-add:hover{ background:var(--manager-bg); }
+.mt-add.axis{ display:block; margin:10px 12px; text-align:center; }
+/* Save bar (fixed just above the bottom of the tags panel) */
+.mt-savebar{ display:flex; align-items:center; gap:9px; padding:10px 14px;
+  border-top:1px solid var(--line); background:#fbfdff; position:sticky; bottom:0;
+  margin-top:8px; }
+.mt-save{ font-size:12px; font-weight:700; cursor:pointer; color:#fff;
+  background:var(--manager); border:1px solid var(--manager); border-radius:8px;
+  padding:6px 16px; transition:filter .12s; }
+.mt-save:hover:not(:disabled){ filter:brightness(1.06); }
+.mt-save:disabled{ opacity:.45; cursor:default; }
+.mt-reload{ font-size:11.5px; font-weight:600; cursor:pointer; color:var(--ink);
+  background:#fff; border:1px solid var(--line); border-radius:8px; padding:6px 12px; }
+.mt-reload:hover{ border-color:var(--sub); background:#f8fafc; }
+.mt-msg{ font-size:11px; margin-left:auto; text-align:right; }
+.mt-msg.ok{ color:var(--manager); font-weight:600; }
+.mt-msg.err{ color:#dc2626; font-weight:600; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hd">
+    <a id="back-dash" href="index.html" title="Back to live Dashboard">&larr; Back to Dashboard</a>
+    <div class="t">Ouroboros · Self-evolution Agent Pipeline</div>
+    <div class="hd-note" style="font-size:12px;color:var(--sub);margin-top:2px;line-height:1.5;">
+      Core prompts shown here are TASK-AGNOSTIC. Domain content (e.g. terminal-answer discipline,
+      worked examples) is NOT in the core — it lives in a per-dataset patch package
+      (<code>lifelong_patch/</code>, <code>skills_patch/</code>, <code>skillflow_patch/</code>,
+      <code>appworld_patch/</code>, <code>past_patch/</code>) and is spliced into named prompt hooks
+      at runtime via <code>ouroboros.core.patch</code>, activated by the dataset's <code>patch:</code> field.
+      A patch also supplies its own dataloader, execution seed tools, objective verifier and config
+      overrides. With no patch active, every hook is empty and the core runs its clean generic form.
+    </div>
+  </header>
+  <div id="layout">
+    <div id="board-col">
+      <div id="board">
+        <div id="stage">
+          <svg id="wires" xmlns="http://www.w3.org/2000/svg"></svg>
+          <!-- nodes rendered by JS -->
+        </div>
+      </div>
+      <div id="legend"></div>
+    </div>
+    <aside id="params">
+      <div id="params-hd">
+        <div class="pp-tabs">
+          <button class="pp-tab active" data-tab="config" type="button">Model Config</button>
+          <button class="pp-tab" data-tab="tags" type="button">Memory Tags</button>
+        </div>
+        <span id="params-state" class="pp-state"></span>
+      </div>
+      <div id="params-body"><div class="pp-empty">Loading parameters…</div></div>
+      <div id="tags-body" style="display:none;"><div class="pp-empty">Loading memory tags…</div></div>
+    </aside>
+  </div>
+</div>
+<div id="pop" class="hidden"></div>
+<script>
+/* =====================================================================
+   PROMPTS — no longer hard-coded. Fetched at runtime from the dashboard
+   server's /api/prompts, data source = ouroboros/core/prompts.py (single source
+   of truth). This way the prompts shown in the architecture diagram always
+   stay in sync with the code, eliminating the three kinds of drift:
+   missing / stale / simplified.
+   PROMPT_KEYS: short key used in the function boxes -> constant name in prompts.py.
+   ===================================================================== */
+const PROMPT_KEYS = {
+  planner:                 "ROLLING_PLANNER_SYSTEM_PROMPT",
+  executor:                "EXECUTOR_SYSTEM",
+  aggregator:              "AGGREGATOR_SYSTEM",
+  deliver_curation:        "DELIVER_CURATION_SYSTEM",
+  deliver_plan_curation:   "DELIVER_PLAN_CURATION_SYSTEM",
+  search_memory_gate:      "SEARCH_MEMORY_GATE_SYSTEM",
+  judge_subtask:           "JUDGE_SUBTASK_SYSTEM",
+  judge_subtask_assets:    "JUDGE_SUBTASK_ASSETS_SYSTEM",
+  judge_grade:             "JUDGE_TASK_GRADE_SYSTEM",
+  memory_distill:          "MEMORY_DISTILL_SYSTEM",
+  memory_merge:            "MEMORY_MERGE_SYSTEM",
+  memory_pairwise_merge:   "MEMORY_PAIRWISE_MERGE_SYSTEM",
+  memory_promote_to_skill: "MEMORY_PROMOTE_TO_SKILL_SYSTEM",
+  memory_scope_amend:      "MEMORY_SCOPE_AMEND_SYSTEM",
+  skill_compaction:        "SKILL_COMPACTION_SYSTEM",
+  manager_subtask_distill: "MANAGER_SUBTASK_DISTILL_SYSTEM",
+  skillpacker:             "SKILL_DISTILL_SYSTEM",
+  toolforge_from_code:     "TOOLFORGE_FROM_CODE_SYSTEM",
+  toolforge_repair:        "TOOLFORGE_REPAIR_SYSTEM",
+};
+// Reverse lookup: constant name -> short key
+const PROMPT_KEYS_INV = Object.fromEntries(
+  Object.entries(PROMPT_KEYS).map(([k, v]) => [v, k])
+);
+// short key -> prompt text. Populated by loadPrompts() from /api/prompts.
+let PROMPTS = {};
+// Whether we successfully connected to the backend server.py (decides
+// whether prompts can be edited and saved in the popover).
+let PROMPTS_LIVE = false;
+
+async function loadPrompts(){
+  try{
+    const res = await fetch("/api/prompts");
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const next = {};
+    (data.prompts || []).forEach(p => {
+      const key = PROMPT_KEYS_INV[p.name];
+      if(key) next[key] = p.content;
+    });
+    PROMPTS = next;
+    PROMPTS_LIVE = true;
+  }catch(e){
+    // When not started via server.py (e.g. opened directly via file:// or a
+    // plain static http.server), the fetch fails. Degrade to read-only with
+    // empty content: the popover will hint "must be started via dashboard
+    // server to view/edit".
+    PROMPTS = {};
+    PROMPTS_LIVE = false;
+    console.warn("loadPrompts failed (prompt editing disabled):", e);
+  }
+}
+/* =====================================================================
+   Structure: three Agents + each one's function boxes (each function carries
+   a prompt key + description).
+   Descriptions are written based on the real responsibility boundaries in
+   worker.py / judge.py / manager.py.
+   ===================================================================== */
+const AGENTS = [
+  {
+    id:"worker", cls:"worker", name:"Worker", file:"runtime/worker.py",
+    tag:"Execute", note:"Only responsible for getting tasks done; never writes evolution assets directly.",
+    funcs:[
+      { seq:"0", name:"Concurrent Task Scheduling", call:"asyncio.Semaphore(max_parallel_tasks) + gather", prompt:null,
+        desc:"【Outermost · when running multiple tasks】This layer decides 'how many tasks run at once and how they stay isolated'. ①Concurrency: uses a semaphore (default cap 8) plus gather to run multiple tasks simultaneously; set it to 1 for serial one-by-one execution. ②Task isolation: each task has its own independent Worker, Executor and working directory, so intermediate files never cross-contaminate. ③Shared assets: MemoryVault, SkillPacker and ToolRegistry each own one short write lock; multiple Managers that share a store share that store's lock. Reads and slow prepare work remain lock-free. This is single-process, single-event-loop coordination, not multi-process or distributed mutual exclusion. ④Call attribution: every LLM call is tagged with a task_id, so costs can be tallied per task afterward. ⑤Result persistence: each task writes its own snapshot file and registers into the master index — this is the data source for the colorful task grid on the left of the dashboard." },
+      { seq:"0.1", name:"Cost Baseline & Canary Gate", call:"trajectory_cost + estimate_combo_cost + canary_combos.yaml", prompt:null,
+        desc:"【Release gate · offline first, online paired later】Cost means ALL attempts for an item, including failed/retried task attempts, and is prompt + visible output + reasoning; final-attempt-only and legacy total_tokens remain comparison views, not the complete bill. Historical aggregate estimates (not replay, not quality proof): lifelong current 55.3M → conservative 48.2M (-12.8%) → balanced 44.4M (-19.7%). External benchmark precision/recall/F1/format validity and lifelong DB/OS/KG verifiers are the quality source; internal Judge success is not accuracy. Paired online canary has NOT run, so balanced is not quality-approved. Repository defaults are conservative: P0 fixes, ToolResult observation, handoff guard, a per-skill instruction cap and read-only asset-pass skip are on; every selected skill is still injected, and the cap is not shared across skills. Task.context and Judge compact evidence are off. configs/canary_combos.yaml plus run_eval --canary-profile is the entry point; run current/conservative/balanced in separate fresh processes with identical ordered IDs, model and immutable assets." },
+      { seq:"2", name:"Rolling Layer Planning", call:"Planner.plan_next()", prompt:"planner",
+        desc:"【Task level · step 2 · once per layer】Rolling / incremental planning: instead of laying out the whole subtask DAG up front, the Planner emits ONLY the NEXT layer of mutually-independent (parallel) subtasks each round, and self-reports whether that layer is the final decision layer (is_final). ①Per-round budgets: every plan_next round carries remaining_depth (layers left, this one included — the max_plan_depth hard ceiling; when it hits 1 a decision layer is forced) and a per-layer width budget (max_parallel_subtasks). Width is judged fresh PER LAYER, never inherited from a stale full plan. ②Handoff-only view: from round 2 on, the Planner is shown ONLY the concise HANDOFF baton of each completed subtask (index/description/outcome/diagnosis/handoff), never the full trajectory — so it reacts to what actually happened (including EVERY failure in the last layer, not just the first) while context stays bounded. ③Also produces keywords (round 1): in the same call it outputs task-level + per-step keywords for the keyword retrieval in step 3.1. ④Asset source: the skills/tools/memories that inform round-1 planning were selected and injected by the Manager in step 1." },
+      { seq:"3", name:"Per-Layer Concurrent Execution", call:"Worker.run gather per rolling layer", prompt:null,
+        desc:"【Task level · step 3 · each round】This step runs the layer that plan_next just produced. ①Parallelism: the layer's subtasks are mutually independent and run simultaneously via asyncio.gather; each reads the handoffs of all earlier (already-finished) layers. ②Contiguity: layers are appended with contiguous GLOBAL indices, so subtask numbering and layer numbers stay gap-free (the old append-fallback's duplicate terminals / skipped numbers are gone). ③Terminal layer: only the final (is_final) layer's subtasks run as the decision sink that must carry the task's answer — the sink's delivery form, when a domain has one, is enforced by the patch's own Executor subclass (patch.executor_class). ④Before execution each subtask goes through the Manager's asset delivery (step 3.1). ⑤Concurrency safety: asset reads are lock-free; LLM, embedding, diff and sandbox/repair prepare outside locks, while only revision/generation/base rechecks and short persistence queue on the owning store lock." },
+      { seq:"4", name:"Tool-Call Loop", call:"Executor.execute()", prompt:"executor",
+        desc:"【Per subtask · step 4】This is where the real work happens: the model uses a tool-call loop to complete a small step. ①Execution: uses native tool calls and records every result. An explicit empty tool selection stays empty; only a failed/unparseable selection uses the screened fallback. ②Truncation recovery: a finish_reason=length body is discarded, never sent to Judge/handoff/memory/skill, and gets one 4096-token continuation in the same subtask. Completed tools and artifacts are retained; a repeated tool signature reuses its prior result instead of executing again. A second truncation fails the subtask. ③Observation-only P1: old ToolResult reuse, likely savings and later path/ID/key references are measured, but model-facing text and images are NOT trimmed or separately archived. ④Task context: tools always retain the full Task.context dict; model-facing compaction is a balanced-only switch and is OFF in the conservative repository default pending paired canary. ⑤No scoring: the executor records faithfully; Manager applies Judge verdicts. ⑥Self-help: search_memory remains available when selected. ⑦Parallelism/isolation: same-layer subtasks run independently; synthesized calls use separate process workers. Timeout terminates only that call's process group and never replays a possibly side-effecting call. Only run_bash calls sharing one writable task sandbox serialize. ⑧Terminal answer is always produced: the card gate lives in the text-response branch, so a model that keeps calling tools until max_steps runs out never reaches it — the loop simply ended and the caller fell back to the last OBSERVATION, submitting a raw tool payload as the final answer (measured: 2 of 10 lifelong items, gate bounces zero). A terminal subtask whose budget is exhausted now spends ONE extra tool-free turn asking for the deliverable; non-terminal subtasks are untouched since they legitimately end on a tool result. ⑨Contract tools are a curation FLOOR: asset curation returning an empty tool set is a legitimate 'no tool needed' ruling and usually harmless, but when the dataset's contract says an answer is only credible if executed in the task environment, removing that tool leaves the subtask unable to produce evidence at all (measured: 13 of 264 subtasks got an empty set; fatal in the one item where BOTH subtasks were empty — it executed nothing and returned an empty answer). The contract's sandbox_tools are re-added after curation, read from the SAME contract step 8.5 checks so the two can never disagree. Curation may still narrow; it may not zero out the graded path. ⑩Sandbox ownership fidelity: a single-UID user namespace maps just one host uid, so chown/chgrp to any other id fails with EINVAL — which made roughly 150 of the 500 os_interaction tasks (their ground truth checks stat %U/%G) unscorable and previously SKIPPED, i.e. half the benchmark silently dropped from the denominator. Multi-UID mapping is unavailable on this host (it is itself an unprivileged container: CapEff=0, newuidmap rejects the /etc/subuid range with EPERM, and docker's daemon does not work), so ownership is emulated with fakeroot plus a state file persisted per workspace, giving the init / agent / eval phases ONE shared ownership view. Two details are load-bearing: FAKEROOTDONTTRYCHOWN=1, without which fakeroot records the change yet still returns exit 1 and the agent reads that as failure; and a passthrough sudo shim, because the kernel strips LD_PRELOAD from setuid binaries so 'sudo chown' would escape interception (inside the namespace we are already uid 0, so dropping the sudo layer changes nothing it may do). Fidelity boundary: ownership lives in fakeroot's state file, not real inodes, so a statically linked binary bypassing libc would not observe it; LifelongAgentBench eval scripts are shell + coreutils, which do use libc. The agent-side and verifier-side copies of _sandbox.py must stay equivalent — the agent practises in one and is graded in the other, and any divergence recreates the environment mismatch this whole fix removed. ⑪Accounting: every low-level request/retry reports prompt, visible output, reasoning and cache tokens; task cost uses all attempts, while the legacy total_tokens field remains for compatibility." },
+      { seq:"4.1", name:"Proactively Retrieve Experience", call:"Executor.execute(search_memory=Manager.search_memory_for_worker)", prompt:null,
+        desc:"【Inside step 4 · Worker-triggered】This is the agent's ability to proactively 'check its own notes', rather than the framework force-feeding experience. ①Trigger: the built-in tool search_memory(query, keywords) is called when the agent itself decides (hitting an error, being unsure, wanting to confirm whether some experience is already covered). ②Routing: the call is forwarded via callback to the Manager's retrieval gate (hybrid recall + one relevance filtering pass, see Manager 4.2). ③Design philosophy: replaces the old framework's approach of force-pushing hints on error, turning 'asking for help on error' into a proactive action the agent can learn and be reinforced on. ④This step is a pure hook; the real prompt lives on the Manager side." },
+      { seq:"7", name:"Next-Layer Decision (rolling)", call:"Worker.run loop → Planner.plan_next(next round)", prompt:null,
+        desc:"【Layer level · step 7 · each round】After a layer finishes, the loop decides whether to plan another layer. This REPLACES the old subtask-replan append fallback (which spawned a second coexisting plan → duplicate terminals / skipped numbering). ①How it decides: it feeds the WHOLE just-finished layer's handoffs (each subtask's index/description/outcome/diagnosis/handoff) back into plan_next, which chooses the next layer — filling gaps and reacting to any failed subtask via its diagnosis. So a same-layer multi-failure is fully surfaced, not just the first failure. ②Terminate: stop when plan_next reports is_final OR the max_plan_depth ceiling is reached; the last layer is the decision layer feeding aggregation. ③No separate replan budget: rolling planning subsumes it; only the task-level whole-task retry (step 12, max_task_replans) remains." },
+      { seq:"8", name:"Result Aggregation", call:"Worker._aggregate_results()", prompt:"aggregator",
+        desc:"【Task level · after the subtask loop ends】When a task was split into multiple steps, this step merges the results of each step into one unified final answer. Only needed for multi-step tasks; a single-step task just uses its own result." },
+      { seq:"8.5", name:"Delivery Contract Check", call:"ouroboros.core.delivery.check_delivery()", prompt:null,
+        desc:"【Task level · step 8.5 · deterministic, no LLM】Checks the answer that is ABOUT to be graded against the contract its dataloader declared in Task.context.delivery_contract. ①Why code and not the Judge: 'is there a ```bash block' is a regex question and 'did a sandbox tool ever touch the required path' is a set-membership question. The LLM Judge was measurably bad at both — on lifelong os_interaction 36 of 84 scored answers carried no ```bash block (they were a tool's raw return value, or a bare path) and it graded 31 of them success, while the offline verifier scored every one zero. ②Two findings, deliberately different force: a VIOLATION (required artifact missing/malformed/empty) is mechanical and downgrades a SUCCESS grade to PARTIAL, which also feeds the step-12 replan so the agent can re-emit the artifact; an UNVERIFIED PATH is heuristic substring evidence and is only attached for the Judge to weigh, never failing a task on its own. ③Task-agnostic: a dataset that declares no contract is completely unaffected. ④The findings are handed to step 9 as evidence and persisted on the trajectory (delivery_check), so 'right work, wrong delivery' is separable from 'wrong answer' without re-running the verifier." },
+      { seq:"12", name:"Whole-Task Retry", call:"Worker.run(prior_failure=…) self-recursion (max_task_replans)", prompt:null,
+        desc:"【Task level · step 12 · conditional】When the whole task was judged non-success and there is still retry budget, this step redoes the entire task with a fresh Worker. ①Trigger: the grade is non-success and the max_task_replans budget is not used up. ②Retry with lessons: the failure tip produced in step 9 is passed to the planning phase as 'the reason for last failure', so the retry re-decomposes with lessons in hand rather than blindly repeating the same plan. ③That retry round also runs step 11 distillation, so failure lessons still settle into memory. ④If the retry succeeds, its result is used." },
+    ],
+  },
+  {
+    id:"judge", cls:"judge", name:"Judge", file:"runtime/judge.py",
+    tag:"Adjudicate", note:"Only judges; never writes/deletes any asset; its verdicts are executed by the Manager.",
+    funcs:[
+      { seq:"5.1", name:"Subtask Correctness Verdict (GT-blind)", call:"Judge.inspect_subtask() · worker pass", prompt:"judge_subtask",
+        desc:"【Per subtask · step 5.1 · GROUND-TRUTH BLIND by construction】The first of two decoupled LLM passes. Produces the three worker-facing fields — subtask_outcome + diagnosis + handoff — and is NEVER handed the golden answer, so the answer cannot leak into anything the executing agent / the next rolling plan_next round consumes. ①subtask_outcome is a binary success/failure correctness signal (no more 'partial', no 'local signal only' hint): it judges whether the agent got THIS subtask RIGHT, using the IN-PLAY ASSETS (the governing policies/memories) as the standard — explicitly flagging TOO STRICT (escalated something the assets say is exempt/out-of-scope/below-threshold), TOO LENIENT (missed a violation), MISSED-A-STEP (skipped a required check or concluded before the evidence supported it), and BROKEN (unresolved error / went in circles). When the in-play assets point one way and the agent went the other, that is a failure even if its own reasoning looked tidy. ②diagnosis: names the specific in-play rule/exemption/threshold misapplied — actionable for the next planning step. ③handoff: carries the substantive conclusions the downstream actually needs — and is the ONLY view of this subtask the next rolling plan_next round gets. ④This pass drives the rolling next-layer decision; because it never sees GT, the next layer cannot be steered toward the answer — the planner reacts purely from the assets and handoffs." },
+      { seq:"5.2", name:"Subtask Asset Hygiene (GT-aware)", call:"Judge.inspect_subtask() · asset pass", prompt:"judge_subtask_assets",
+        desc:"【Per subtask · step 5.2 · GT-aware, output feeds only assets】This pass is independent from 5.1, so ground truth cannot leak into Worker or the next plan. ①It produces only keep/amend asset verdicts and contribution labels; deletion remains periodic governance. ②When enabled, the balanced evidence view selects asset-related tool steps and the final model conclusion. Any failure, tool error, new/unknown asset, or insufficient evidence automatically restores the full trace. The conservative repository default keeps this compaction OFF pending paired canary. ③Read-only/frozen runs skip this non-persisted pass by default; explicitly enable asset_pass_in_readonly only for sampled asset-quality analysis. ④If 5.1 and 5.2 run together and one fails, only the failed request is retried; the successful result is reused. Cancellation sends no compensating request." },
+      { seq:"9", name:"Task Grading", call:"Judge.grade_task()", prompt:"judge_grade",
+        desc:"【Task level · step 9】Gives one final grade and touches no asset. ①The balanced evidence view first shows final answer, each subtask conclusion/diagnosis and actual tool execution summaries; if that yields non-success it retries once with the complete trace. The conservative repository default keeps the compact first pass OFF until paired canary quality is known. ②On failure it emits one short reusable tip for memory and whole-task retry. ③Internal Judge success is operational feedback, not benchmark accuracy: release quality comes from external benchmark precision/recall/F1/format validity and separate lifelong DB/OS/KG verifiers. ④Evidence now includes each tool call's INPUT plus a note naming the task scratch dir. Without the input, 'python_executor succeeded' (on the host) read identically to 'run_bash succeeded' (in the graded sandbox), which is exactly how 28 host-only lifelong runs were graded success. ⑤The step-8.5 delivery findings arrive as an 'Automated delivery checks' block and are carried into the full-trace retry too, since that retry exists to recover from omitted evidence and must not drop them. ⑥Rules about the delivered artifact and about verifier authority are NOT default prompt text: both describe evidence blocks only some datasets produce, so they ship as opt-in core constants (JUDGE_ARTIFACT_AND_ENV, JUDGE_VERIFIER_AUTHORITY) that a domain takes through the judge_delivery_checks / judge_verifier_authority hooks — the first for datasets declaring a delivery_contract, the second for datasets registering a scorer. A label-only dataset with no scorer registers neither, so ~1.7k characters of rules about blocks it never receives stay out of every grading call." },
+      { seq:"10", name:"Package Experience", call:"Judge.build_experience()", prompt:null,
+        desc:"【Task level · step 10】Packages the whole trajectory into an Experience object for subsequent distillation and persistence. Pure data assembly, calls no LLM, touches no asset." },
+      { seq:"10.1", name:"Review Assets with Final Feedback", call:"Judge.inspect_task_assets()", prompt:null,
+        desc:"When manager.evolution.asset_feedback_mode=task_end, skip the subtask asset pass and memory distillation. After the objective score, review existing assets and prepared memory/skill/tool candidates together. Use actual content snapshots, observed excerpts, final feedback and causal evidence. Missing feedback or malformed review authorizes no writes; omitted candidates are rejected." },
+    ],
+  },
+  {
+    id:"manager", cls:"manager", name:"Manager", file:"runtime/manager.py",
+    tag:"Evolve", note:"The sole hub with create/delete authority over tools/skills/memory.",
+    funcs:[
+      { seq:"1", name:"Pre-Decomposition Asset Delivery", call:"Manager.deliver_for_plan(task)", prompt:"deliver_plan_curation",
+        desc:"【Task level · step 1 · before decomposition】Before the Planner splits the task, the Manager first selects 'which existing assets to reference this time' and states in one sentence what the task needs to judge. ①Two stages: first coarse-filter recall of candidates (memory via hybrid retrieval + sampling, skills by similarity, tools taken in full), then refine via one LLM call. ②Scene synthesis + asset curation combined: the same LLM call does two things — (A) read the task's actual content (title/transcript/on-screen text etc., not a rigid template query) and summarize the 'scene' in one sentence — what the task must accomplish or decide — cracking the problem of templated queries lacking discriminative power; the core wording is domain-neutral so it fits an execution task (write a script, change a config) as well as a judgment task, and a domain patch may inject its own phrasing discipline through the `plan_scene_discipline` hook (e.g. a classification domain asks for the decision and the parties being weighed); (B) select the skills/tools/memories that will affect 'how to decompose the task' and inject them into the Planner. ③Scene reuse: this scene sentence is carried to and reused by every subsequent step, no per-step re-synthesis. ④Fallback: if refinement fails, fall back to coarse-filter candidates + full tools, and the scene falls back to empty (degrading to pure semantic retrieval)." },
+      { seq:"3.1", name:"Pre-Execution Asset Delivery", call:"Manager.deliver(scene=…, keywords=…)", prompt:"deliver_curation",
+        desc:"【Per subtask · step 3.1 · after layering, before execute】Before each step starts, the Manager picks the truly relevant memories/skills/tools to feed it. ①Two stages: first coarse-filter candidates, then one LLM refinement before injection. ②How memory is recalled: queries with 'step description + the step-1 scene', running semantic retrieval and keyword full-text retrieval as two parallel legs — recall a wider pool first, then do probabilistic sampling to draw top-k per bucket. ③The two legs are independent, signals don't pollute each other: the semantic leg uses one dynamic sigmoid over cosine — the curve self-adapts each recall (center at the similarity median, steepness by dispersion), with the steepest slope in the middle and saturating to 1 at the top, so the few highest-similarity items don't eat the whole budget, and reachable long-tail experiences in the mid-upper similarity band get real exposure; the keyword leg has no notion of similarity, uses an independent budget and samples by pure quality signal (Beta posterior of useful_count), letting phrasing-drifted, semantically-sunken but genuinely high-value experiences win on real track record. ④Skills are recalled by summary-vector similarity; tools are taken in full, with the LLM refinement deciding whether to give them. ⑤Fallback: if scene/keywords are empty, degrade to pure semantic retrieval; temperature=0 degrades to deterministic top-k; if refinement fails, fall back to coarse-filter, tools fall back to full (one bad verdict must never strip the toolbox). The parameters are all in the retrieval.sampling section of configs/default.yaml." },
+      { seq:"4.2", name:"Experience Callback", call:"Manager.search_memory_for_worker()", prompt:"search_memory_gate",
+        desc:"【Inside step 4 · triggered by Worker proactively calling search_memory (4.1)】This is the end that responds to the agent's 'check notes' request. ①Input: the worker provides its own query terms and keywords. ②Recall + gating: the Manager runs the same hybrid recall (semantic + keyword full-text, across four buckets) plus probabilistic sampling, then one LLM relevance filtering pass, returning only the truly relevant experience to the worker (content is 100% from existing memory, never fabricated). ③Fallback: if filtering fails, fall back to the coarse-filter set. ④Design philosophy: replaces the old 'framework pushes a hint on error' with the worker pulling its own experience proactively at any time." },
+      { seq:"6", name:"Score-Based Cleanup & Write", call:"commit_subtask() / _execute_asset_verdicts() / _write_distilled_lessons()", prompt:null,
+        desc:"【Per subtask · step 6 · the sole place subtask touches assets】This is the only place after each step runs that touches assets, executing per the Judge's verdict without changing the Worker-facing Manager interface. ①Prepare/apply: tool scoring, amend, lesson writes, feedback, skill packing and tool solidification all prepare slow LLM/embedding/diff/sandbox work without locks; each store lock protects only a current-state recheck and short apply. Stale prepared writes are skipped best-effort, with no global rollback or retry queue. ②No retirement: subtask level deletes no asset — if the Judge occasionally still emits a retire verdict, here it is uniformly downgraded to keep with a trace left (visible in the dashboard); deletion only happens in step 11.3 periodic governance. ③Amend: executes the structured minimal edits of amend; a base tool stays intact and the amendment forks an evolved tool. ④Write experience: writes the three kinds of lessons distilled in parallel by the Manager. ⑤Feedback loop: updates the feedback counts of memories present this time (including core/harmful attribution), but a late update never recreates a deleted memory." },
+      { seq:"6.1", name:"Subtask Experience Distillation", call:"Manager.distill_subtask_lessons() → _write_distilled_lessons() → MemoryVault.store_deduped()", prompt:"manager_subtask_distill",
+        desc:"【Inside step 6 · parallel with Judge inspection, written in commit_subtask】Distills reusable experience from this step's trajectory (strategy/procedure/tool, three kinds). ①Look before writing: feeds the memories/skills that were present during this step to the distillation model, and requires 'don't rewrite what is already covered by the present assets; only write when this case exposed a new condition/new detail they don't cover or a correction to old experience, preferring to return empty' — moving the old 'write then dedup' forward to 'look before writing'. ②Writing template from config: when the active memory-tags taxonomy is non-empty (shipped per-dataset in a patch's memory_tags.json, injected via settings.memory_tags; empty by default in the task-agnostic core), two sections are also injected — the 'writing template' (the lesson_format field injected verbatim; currently a three-part shape 'In <trigger> (e.g. ...), <judgement>; <optional boundary>' with a ≤480-char target) and 'tagging' (tag each experience per the external taxonomy). The ≤480 budget (max_lesson_chars) is a SOFT target: an over-budget lesson is logged as a warning but stored INTACT (never truncated/dropped), so a long-but-valuable boundary clause survives. ③Tags only govern 'how to write' and write-time dedup, never participating in retrieval gating nor polluting the body. ④Each item also goes through dedup again on write (see 6.2). ⑤When memory is frozen this step skips the distillation call too, saving API." },
+      { seq:"6.2", name:"Write-Time Dedup", call:"MemoryVault.store_deduped() → _find_duplicate() → _merge_into()", prompt:"memory_merge",
+        desc:"【Write-time dedup · required for every experience entering the store in 6.1/11】Before each experience truly enters the store, check for a near-duplicate to avoid bloating. ①Find neighbors: among memories of the 'same type, evolved source', find the best one with cosine similarity ≥ threshold (if multiple, take the most-retrieved). ②On a hit the LLM decides: 'merge' combines old and new into one, updating the old item in place (keeping its id and retrieval/score history), the new item is not written; 'discard' means the new item's info is fully covered by the old, the old is untouched and the new is dropped. ③Concurrent plain writes: the prepared write carries the vault generation so two writers that both saw no duplicate cannot both insert; a stale native write is skipped, while a compatibility wrapper may synchronously re-prepare at most once. ④On miss or LLM/parse failure: write the new item normally only while its prepared generation remains current. ⑤base seed experiences are never used as a merge target. ⑥This is 'source-side near-dup suppression', complementary to the after-the-fact pairwise merge in 11.1." },
+      { seq:"6.3", name:"Distill Skill", call:"commit() → create_task_assets() → distill_task_skill()", prompt:"skillpacker",
+        desc:"【Task commit · only when the task passed (verifier score, else GT, else Judge)】Distills at most one playbook from the WHOLE trajectory. ①Input: every subtask's tool calls with inputs, outputs and Judge diagnosis, plus available tools and existing skills. ②Output: when to use / preconditions / steps / known failures; drafts that are empty, cite unknown tools, or mention task ids or the GT are rejected. ③A draft close to an existing skill (abstract cosine ≥ merge_cosine) is merged into it instead of added. Every create/merge/skip lands in events.jsonl." },
+      { seq:"6.4", name:"Solidify Code into Tool", call:"commit() → create_task_assets() → forge_task_tools() → ToolForge.prepare_from_code()", prompt:"toolforge_from_code / toolforge_repair",
+        desc:"【Task commit · only when the task passed】Turns code that worked into a reusable tool. ①Source: python_executor code by default; a patch may declare code embedded in its shell tool, and the tool then carries run_via and executes inside the task environment through that seed tool. ②Steps the Judge marked harmful, and steps whose output shows an error, are never a source. ③run_via tools are checked statically (no host import); hardcoded task paths and seed-tool names are refused; dedup compares against all tools including seeds." },
+      { seq:"10.2", name:"Apply Reviewed Task Assets", call:"Manager.commit_task_asset_feedback()", prompt:null,
+        desc:"The task_end branch prepares candidates without publishing, reviews them with final feedback, records one contribution per asset per attempt, then applies approved repairs and candidates. Failed tasks may repair existing assets and retain audited failure lessons. New skills/tools require a pass. Version changes skip edits and attribution; tool code repairs preserve the original and run_via. No per-task deletion. PAST previews the original grader before publication, then scores actual applied changes; feedback_score and official verifier_score remain separate. asset_review records approvals, evidence, stale versions and actual writes. The legacy subtask branch below remains the default; task_end skips the post-task Mode A merge." },
+      { seq:"11", name:"Global Experience Distillation", call:"commit() → MemoryVault.distill()", prompt:"memory_distill",
+        desc:"【Task level · step 11 · last】When the task ends, distill experience once more from the whole trajectory (strategy/procedure/tool, three kinds), as a global supplement to the per-step distillation. ①Same look-before-writing: the worker passes in the deduplicated aggregate of memories/skills that were present throughout this task (using already-recorded data, no extra retrieval), injecting the same constraint as 6.1 — by default add nothing, only write uncovered new caveats. ②Storage also goes through write-time dedup. ③This step only distills, touches no asset. ④Entirely skipped when memory is frozen. ⑤Note: memory writes happen in two places total — 6.1 per-step distillation and 11 end-of-task distillation; afterward 11.1 pairwise merge does the converging." },
+      { seq:"11.1", name:"After-the-Fact Pairwise Merge", call:"Manager.merge_memory_pairs() → MemoryVault.find_merge_pairs()", prompt:"memory_pairwise_merge",
+        desc:"【11.1 refactor · after-the-fact cleanup layer】This is another converging layer beyond write-time dedup: pairwise-merge similar experiences already scattered in the store. ①Find similar pairs: scan all evolved memories (base never enters a pair), greedily pair by vector similarity ≥ threshold, can cross types (the same experience may be recorded once as strategy, once as procedure). ②Adjudicate per pair: concurrently send each pair to the LLM to judge merge/keep — merge writes one merged entry (type re-classified by the LLM) and deletes the original two, keep leaves both untouched. ③Two trigger modes: Mode A scans only what was newly written this round after each task (not touching the score/retrieval history of the existing stock); Mode B scans the whole store every few tasks (0 to disable); Mode B shares a cross-run persistent finished-task counter with 11.2/11.3/11.4 (.sea/sweep_state.json, cleared to zero alongside .sea/ on --reset) — so even daily small-batch (--limit/--item) runs can accumulate to trigger, no longer rendered useless by a per-run counter that can never reach the threshold. ④Write-time dedup is still kept as a complementary layer." },
+      { seq:"11.2", name:"Promote Experience to Skill", call:"Manager.govern_memory_assets() → _promote_memory_to_skill", prompt:"memory_promote_to_skill",
+        desc:"【Convergence mechanism · cleanup path 3 · promote branch】Triggered every few tasks, 'upgrades' repeatedly-proven-useful experience into a skill. ①Signal source: the useful (right because of it) / harmful (wrong because of it) cumulative counts the Judge logs for each memory present — it looks at attribution counts, not raw scores, so good experience held up by a few key cases won't get buried for low scores. ②Only mature memories: takes only evolved memories retrieved a few times, not the whole store. ③Promotion approach: for memories with a high useful ratio that haven't been promoted, the agent generates SEARCH/REPLACE blocks lock-free, solidifying into the best-matching base skill (a single carrier accumulates coverage, never spawning files). ④Coordinated apply: cross-store locks follow the fixed memory→skill→tool order (this path uses memory+skill) and invoke unlocked apply helpers to avoid re-entry. It validates memory, applies skill, then marks memory; stale or partial application is not counted as success. ⑤Dedup by the agent: if it finds the skill already covers the experience it emits no block, the skill is untouched but the memory is still marked 'digested' and no longer re-submitted. ⑥The three categories are mutually exclusive; promotion takes priority over the narrow/retire in 11.3. ⑦Auditable: the actual SEARCH/REPLACE blocks and the char counts before/after the rewrite all land in governance events for precise post-hoc audit." },
+      { seq:"11.3", name:"Narrow or Retire Experience", call:"Manager.govern_memory_assets() → _scope_amend_memory / _govern_retire_memory", prompt:"memory_scope_amend",
+        desc:"【Same governance sweep as 11.2 · narrow/retire branch】For mature memories not promoted, does two other mutually-exclusive treatments. ①Give a chance (narrow): for memories with good history where harmful is not dominant (harmful ≤ useful or only once), generate a boundary clause from its most recent harmful evidence ('…unless some condition'), amending in place with a SEARCH/REPLACE block, not deleting — protecting memory that is 'critical for some misjudgment but harmful for other tasks'. ②Retire: two kinds of hard delete (evolved memory only, base refuses deletion, pure code judgment). One is harmful-dominant — harmful > useful and harmful > 1 (hurt more often than decisive, and more than once), priority over narrowing; the other is purely useless — retrieved a few times but useful==0, harmful==0, and success_count==0 (never decisive, never harmful, never present in a successful step). The purely-useless criterion is deliberately tightened: most mature memories with useful==0 have success_count>0 and are stable background knowledge; deleting them violates self-evolve; adding success_count==0 only clears the truly dead weight that 'only tagged along in failures'. ③Independent budgets (fixed an empirically-found bug): promote/narrow/retire formerly shared a single budget with promote first, which measurably starved narrow and retire to 0 (9 sweeps: promote 153, amend 0, retire 0); now each of the three has its own independent budget, not crowding each other out. ④Retrieval gives a PROVEN protection mark to proven memories. ⑤Philosophy: upgrades 'poison-experience purification' from the dangerous 'single-trajectory instant mis-deletion' to the robust 'cross-task accumulated evidence deciding life and death'." },
+      { seq:"11.4", name:"Skill Compaction", call:"Manager.compact_skills() → _compact_one_skill", prompt:"skill_compaction",
+        desc:"【Convergence mechanism · the counter-gate to append-only bloat】Promotion (11.2) and amend (6) only append to skills, never trim, so a base skill's single carrier ({base}_amended) grows monotonically with the task stream (measured: a certain policy skill went 6k→22k chars, the judgment skeleton drowned in procedural noise). ①Trigger is a period AND length dual condition: submitted for review only at a period point AND when an evolved skill's instructions exceed a threshold (trigger_chars default 10240), taking the top N by descending length (bound LLM fan-out). ②Compaction approach: one LLM call produces SEARCH/REPLACE blocks, merging near-duplicate bullets and removing procedural noise, with the prompt hard-constraining preservation of the judgment skeleton (section structure and L1–L5 rules verbatim), no change to judgment semantics, no inventing new content; applied in place via packer.amend. ③Safety gates: base does not participate (evolved-only), read-only/test skipped, emitting no block or all blocks missing is treated as no-op; if the compacted length falls below min_shrink_ratio of the original (default 0.4, suspected skeleton mis-deletion) it is rejected; AND a NEW grow-ceiling rejects any rewrite landing at/above max_grow_ratio of the original (default 1.0 → must end strictly smaller) — this guards against the observed regression where 'compaction' monotonically INFLATED skills instead of shrinking them. ④Robust diff parsing: the shared SEARCH/REPLACE parser is a line-based state machine (markers must own their line); a fence glued onto body text aborts only that malformed block and scanning resumes, so over-captured fence litter can never be written into a shared asset (defense-in-depth re-checked at apply time). ⑤Auditable: the SEARCH/REPLACE blocks and char counts before/after land in governance events. ⑥Orthogonal to 11.1's pairwise merge: this one treats intra-single-skill bloat, that one treats cross-memory duplication." },
+      { seq:"11.5", name:"Asset Pool Durability", call:"ouroboros.core.store_file (merge_write_mapping / atomic_write_json / cross_process_lock)", prompt:null,
+        desc:"【Persistence substrate · the layer under every asset write】The store classes used to persist by rewriting the WHOLE json while loading it only once at construction, which silently turned every write into a full-table overwrite of whatever another process had written meanwhile. That is not theoretical: lifelong's run_bash seed tool was erased from registry.json this way, the seed marker then made SeedRegistrar skip re-registration, and 201 os_interaction runs executed without the one tool that reaches their graded environment — every call returned 'Unknown tool', with no exception and no log line. ①Three primitives: a cross-process flock, an atomic mkstemp+fsync+os.replace write, and a read-modify-write UNDER that lock. ②Scoped writes: ToolRegistry now persists only the entries THIS process changed, and deletion is an EXPLICIT marker — 'absent from memory' cannot mean 'delete', or a stale writer would revoke a sibling's registration. refresh_from_disk() (run at every task start) adopts what a sibling registered AND drops what it removed; removed names are tombstoned, and a counter update for a tombstoned name is discarded instead of re-inserting it. ③Usage counters batch to the task boundary instead of rewriting the table per tool call, which was both the hottest IO path and the widest overwrite window. ④SkillPacker re-reads each skill's meta.json under the lock before every write (counters included), so a process holding a stale copy can neither recreate a removed skill nor overwrite another process's amend; removed skills are tombstoned in skills/tombstones.json. Every asset change is appended to .sea/<dataset>/events.jsonl. ⑤Host constraint, measured: flock returns ENOSYS on the BF-bytefuse network mount holding .sea/, so lock files are hashed into local /tmp; os.replace and fsync do work there. If locking is unavailable anyway it degrades to atomic-write-only and warns once, rather than failing the run. ⑥Note the scope difference from the per-store asyncio locks: those coordinate coroutines within one event loop; this coordinates separate OS processes (eval, dashboard, --check)." },
+      { seq:"11.6", name:"Seed Presence Contract", call:"SeedRegistrar._restore_missing_seed_tools() + run_eval._preflight_seed_tool_presence()", prompt:null,
+        desc:"【Startup invariant · silent capability loss is worse than a crash】Completes the seed-healing family, which previously had a hole exactly where the run_bash loss fell. ①Three cases: entry present but code_path stale → _heal_tool_code_paths repoints it; entry present but code_path dead everywhere → prune_dead_seed_tools removes it; entry ABSENT entirely → nothing handled it, and the marker short-circuit made the loss permanent. The third case is now restored from the base_SOP spec on startup. ②Fail-fast: preflight asserts that every tool a base_SOP ships, plus every tool a dataloader's PROMPT names (declared as required_tools), is actually in the registry — otherwise it aborts. Burning hundreds of tasks against a prompt that references a nonexistent tool is the failure mode being prevented. ③Suppression is respected as a deliberate absence, and across registrars: a patch's manifest and the core's are unioned, because once suppression is enforced the tool is gone from the shared pool regardless of which base_SOP declared it. Without that, the core registrar keeps 'restoring' what the active patch retired and preflight then aborts on it." },
+    ],
+  },
+];
+/* Evolution asset pool: the three layers the Manager creates/deletes + the external ecosystem. No independent prompt (operated by the Manager). */
+const ASSETS = [
+  { id:"tool", cls:"tool", name:"Layer 1 · Tool", sub:"ToolForge + ToolRegistry",
+    desc:"【Evolution asset · layer 1 · Tool】Responsible for synthesizing, repairing and registering tools. ①Scores tools per the Judge's verdict, used only as a ranking prior. ②Only retires when judged retire/amend; builtin and base tools are never deleted." },
+  { id:"skill", cls:"skill", name:"Layer 2 · Skill", sub:"SkillPacker",
+    desc:"【Evolution asset · layer 2 · Skill】Packages high-frequency co-occurring tool combinations into reusable skills. ①Packs only when the step succeeds. ②When a tool is retired, the skills referencing it are cascade-retired." },
+  { id:"memory", cls:"memory", name:"Layer 3 · Memory", sub:"MemoryVault + Qdrant",
+    desc:"【Evolution asset · layer 3 · Memory】Backed by Qdrant, divided into strategy/procedure/tool types. ①Double write: per-step distillation (6.1) + end-of-task distillation (11). ②Keep/retire decided by the Judge's semantic keep/retire verdict. ③Accumulates the Judge's useful/harmful contribution counts across tasks; the step 11.2/11.3 periodic governance accordingly promotes good experience into skills, narrows the scope of problematic experience, or retires purely harmful experience." },
+  { id:"external", cls:"ext", name:"External Ecosystem", sub:"External integrations",
+    desc:"【External ecosystem】Integrates external resources: MCP Registry, Skill Marketplace, BenchSuite. The tool layer discovers and registers external tools via MCP." },
+];
+/* =====================================================================
+   Rendering
+   ===================================================================== */
+const ACCENT = { worker:"#2563eb", judge:"#d97706", manager:"#059669",
+  tool:"#7c3aed", skill:"#db2777", memory:"#0891b2", external:"#94a3b8" };
+const board = document.getElementById("board");
+
+function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;"); }
+
+/* Lay out a desc string into a readable structure, without changing the
+   original content, only reformatting:
+   - leading 【…】 are extracted into tag lines (there can be several);
+   - ①②③ / 1. 2. style item numbers are split into an indented list, with
+     the key bolded when in "key: value" form;
+   - the rest soft-wraps at sentence-ending punctuation (。；;) so long
+     paragraphs no longer cram into one blob.
+   Pure presentation layer; input is already esc-escaped. */
+function formatDesc(raw){
+  let s = esc(raw || "");
+  if(!s) return "";
+  let out = "";
+  // 1. Extract the leading consecutive 【…】 tags (there may be several adjacent)
+  const tagRe = /^【([^】]*)】/;
+  let m;
+  while((m = s.match(tagRe))){
+    out += '<div class="d-tag">'+m[1]+'</div>';
+    s = s.slice(m[0].length).replace(/^[\s:：]+/, "");
+  }
+  // 2. Cut ①-⑳ and "number." list items into separate blocks (break before the number).
+  //    Mark the number positions with a placeholder, then split on it.
+  const NUM = "\u2460-\u2473";                       // ①..⑳
+  s = s.replace(new RegExp("([。；;])\\s*(?=[" + NUM + "])", "g"), "$1\u0001");
+  s = s.replace(new RegExp("\\s*(?=[" + NUM + "])", "g"), "\u0001");
+  // "number.、number)" style lists (treated as a list item only when preceded by whitespace or punctuation)
+  s = s.replace(/([。；;])\s*(?=\d+[\.\)、])/g, "$1\u0001");
+  const chunks = s.split("\u0001").map(c=>c.trim()).filter(Boolean);
+  chunks.forEach(chunk=>{
+    const numM = chunk.match(new RegExp("^([" + NUM + "]|\\d+[\\.\\)、])\\s*(.*)$"));
+    if(numM){
+      let rest = numM[2];
+      // "key：value" / "key: value" → bold the key
+      const kv = rest.match(/^([^：:]{1,28})[：:]\s*([\s\S]+)$/);
+      const inner = kv
+        ? '<span class="d-key">'+kv[1]+'：</span>'+softBreak(kv[2])
+        : softBreak(rest);
+      out += '<div class="d-item"><span class="d-num">'+numM[1]+'</span>'+inner+'</div>';
+    } else {
+      out += '<div class="d-line">'+softBreak(chunk)+'</div>';
+    }
+  });
+  return out;
+}
+/* Soft-wrap after sentence-ending punctuation (insert <br> after 。；;), so even
+   an over-long single sentence breaks across lines. NOTE: `t` is ALREADY
+   html-escaped, so < > & are now entities (&lt; &gt; &amp;) that THEMSELVES end
+   in ';'. We must NOT treat that trailing ';' as a sentence break, and we must
+   not break right before a template placeholder (&lt;…&gt;). */
+function softBreak(t){
+  return t.replace(/([。；;])(?!\s*$)(?!\s*&lt;)/g, function(full, p, offset, str){
+    if(p === ";"){
+      const pre = str.slice(Math.max(0, offset - 4), offset);
+      if(/&(lt|gt|amp)$/.test(pre)) return p;   // tail of an html entity → no break
+    }
+    return p + "<br>";
+  });
+}
+
+function agentHTML(a){
+  let funcs = a.funcs.map((f,i)=>{
+    const has = f.prompt ? ' has' : '';
+    const isSub = (f.seq || "").indexOf(".") >= 0;
+    const seqCls = "f-seq" + (isSub ? " sub" : "");
+    const seqStyle = isSub ? "" : ' style="background:'+ACCENT[a.id]+'"';
+    return '<div class="func" data-kind="func" data-agent="'+a.id+'" data-idx="'+i+'">'+
+      '<span class="'+seqCls+'"'+seqStyle+'>'+esc(f.seq||"")+'</span>'+
+      '<span class="f-name">'+esc(f.name)+'</span>'+
+      '<span class="f-dot'+has+'" title="'+(f.prompt?'has prompt':'no prompt')+'"></span>'+
+      '</div>';
+  }).join('');
+  return '<div class="agent '+a.cls+'">'+
+    '<div class="a-hd"><span class="a-name">'+esc(a.name)+'</span>'+
+    '<span class="a-file">'+esc(a.file)+'</span>'+
+    '<span class="a-tag">'+esc(a.tag)+'</span></div>'+
+    funcs+
+    '</div>';
+}
+
+function assetsHTML(){
+  let layers = ASSETS.map((x,i)=>
+    '<div class="layer '+x.cls+'" data-kind="asset" data-idx="'+i+'">'+
+    '<div class="l-name">'+esc(x.name)+'</div>'+
+    '<div class="l-sub">'+esc(x.sub)+'</div></div>'
+  ).join('');
+  return '<div class="assets"><div class="as-hd">Evolution Asset Pool</div>'+
+    '<div class="as-sub">Created/deleted by the Manager · base assets are whitelist-protected, never hard-deleted</div>'+
+    layers+'</div>';
+}
+/* Triangular node placement (percentages within stage): Worker top / Judge
+   bottom-left / Manager mid-right / asset pool on the right. Worker and Judge
+   are vertically aligned (same x), with their spacing tightened and the whole
+   shifted slightly down. */
+const POS = {
+  worker:  { x:18, y:33 },
+  judge:   { x:18, y:75 },
+  manager: { x:52, y:54 },
+  assets:  { x:85, y:54 },
+};
+
+/* Edge: from→to + label + color + line style. The anchor side specifies
+   which edge of the node it enters/exits from; off = perpendicular offset
+   along the edge (px), used to stagger parallel round-trip lines. */
+const WIRES = [
+  { from:"worker", to:"judge", label:"Trajectory", color:"#2563eb",
+    fromSide:"bottom", toSide:"top" },
+  { from:"judge", to:"manager", label:"Verdict", color:"#d97706",
+    fromSide:"right", toSide:"left", cls:"bold" },
+  { from:"manager", to:"worker", label:"Deliver", color:"#059669",
+    fromSide:"left", toSide:"right", cls:"bold" },
+  // Manager ↔ asset pool: parallel round-trip solid lines (up = scoring/synthesis, down = retrieval candidates)
+  { from:"manager", to:"assets", label:"Arrangement", color:"#059669",
+    fromSide:"right", toSide:"left", fromOff:-18, toOff:-18, labelDy:16 },
+  { from:"assets", to:"manager", label:"Retrieval", color:"#0891b2",
+    fromSide:"left", toSide:"right", fromOff:18, toOff:18 },
+];
+
+function layout(){
+  const stage = document.getElementById("stage");
+  // 1. Render nodes
+  const html =
+    '<div class="node" id="node-worker" style="left:'+POS.worker.x+'%;top:'+POS.worker.y+'%">'+agentHTML(AGENTS.find(a=>a.id==="worker"))+'</div>'+
+    '<div class="node" id="node-judge" style="left:'+POS.judge.x+'%;top:'+POS.judge.y+'%">'+agentHTML(AGENTS.find(a=>a.id==="judge"))+'</div>'+
+    '<div class="node" id="node-manager" style="left:'+POS.manager.x+'%;top:'+POS.manager.y+'%">'+agentHTML(AGENTS.find(a=>a.id==="manager"))+'</div>'+
+    '<div class="node" id="node-assets" style="left:'+POS.assets.x+'%;top:'+POS.assets.y+'%">'+assetsHTML()+'</div>';
+  stage.insertAdjacentHTML("beforeend", html);
+}
+
+/* The Manager box is much taller than the Worker: align the Manager's top
+   edge to the Worker's top edge (rather than center-aligning), for a tidier
+   look. Nodes are centered with translate(-50%,-50%), so the Manager's
+   center-y = Worker top edge + Manager height/2. Use px to override the
+   original % positioning; recompute on resize. */
+function alignManagerTop(){
+  const stage = document.getElementById("stage");
+  const wk = document.getElementById("node-worker");
+  const mg = document.getElementById("node-manager");
+  if(!stage || !wk || !mg) return;
+  const sRect = stage.getBoundingClientRect();
+  const wRect = wk.getBoundingClientRect();
+  const workerTop = wRect.top - sRect.top;          // Worker top edge relative to stage
+  const mgH = mg.getBoundingClientRect().height;
+  mg.style.top = (workerTop + mgH/2) + "px";          // px overrides the % center positioning
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function anchor(rect, stageRect, side, off){
+  off = off || 0;
+  const x0 = rect.left - stageRect.left, y0 = rect.top - stageRect.top;
+  const cx = x0 + rect.width/2, cy = y0 + rect.height/2;
+  // off shifts along the edge: top/bottom edges → horizontal offset; left/right edges → vertical offset
+  if(side==="top")    return { x:cx+off, y:y0 };
+  if(side==="bottom") return { x:cx+off, y:y0 + rect.height };
+  if(side==="left")   return { x:x0, y:cy+off };
+  if(side==="right")  return { x:x0 + rect.width, y:cy+off };
+  return { x:cx, y:cy };
+}
+function mk(tag, attrs){
+  const el = document.createElementNS(SVGNS, tag);
+  for(const k in attrs) el.setAttribute(k, attrs[k]);
+  return el;
+}
+function drawWires(){
+  const wires = document.getElementById("wires");
+  const stage = document.getElementById("stage");
+  const sRect = stage.getBoundingClientRect();
+  wires.setAttribute("viewBox", "0 0 "+sRect.width+" "+sRect.height);
+  wires.innerHTML = "";
+  // arrow marker (one per color)
+  const defs = mk("defs", {});
+  const colors = [...new Set(WIRES.map(w=>w.color))];
+  colors.forEach((c,i)=>{
+    defs.innerHTML += '<marker id="mk'+i+'" viewBox="0 0 10 10" refX="8.5" refY="5" '+
+      'markerWidth="7" markerHeight="7" orient="auto-start-reverse">'+
+      '<path d="M0,0 L10,5 L0,10 z" fill="'+c+'"/></marker>';
+  });
+  wires.appendChild(defs);
+  const nodeRect = id => document.getElementById("node-"+id).getBoundingClientRect();
+  WIRES.forEach(w=>{
+    const p0 = anchor(nodeRect(w.from), sRect, w.fromSide, w.fromOff);
+    const p1 = anchor(nodeRect(w.to), sRect, w.toSide, w.toOff);
+    const path = curve(p0, p1, w.fromSide, w.toSide);
+    const mi = colors.indexOf(w.color);
+    const cls = "edge" + (w.cls?(" "+w.cls):"");
+    const pathEl = mk("path", { d:path.d, class:cls, stroke:w.color,
+      "marker-end":"url(#mk"+mi+")" });
+    if(w.dash) pathEl.setAttribute("stroke-dasharray", "6 5");
+    wires.appendChild(pathEl);
+    // Light dot traveling along the wire: gives "data is flowing" a clear visual subject (making the links more dynamic).
+    const dot = mk("circle", { r:3.5, fill:w.color,
+      class:"wire-pulse", style:"filter:drop-shadow(0 0 4px "+w.color+")" });
+    const motion = mk("animateMotion", { dur:(w.cls==="bold"?2.4:3)+"s",
+      repeatCount:"indefinite", rotate:"auto", path:path.d, calcMode:"linear" });
+    dot.appendChild(motion);
+    wires.appendChild(dot);
+    // Label (with white background). labelDy: only moves the text + white bg up, not the wire itself (avoids long labels covering the arrow).
+    const ldy = w.labelDy || 0;
+    const tw = w.label.length * 6.6 + 10;
+    const g = mk("g", { class:"edge-label-group" });
+    g.appendChild(mk("rect", { class:"edge-label-bg", x:path.mx-tw/2,
+      y:path.my-9-ldy, width:tw, height:16, rx:4 }));
+    const t = mk("text", { class:"edge-label", x:path.mx, y:path.my+3-ldy,
+      "text-anchor":"middle", fill:w.color });
+    t.textContent = w.label;
+    g.appendChild(t);
+    wires.appendChild(g);
+  });
+}
+/* Generate a smooth Bezier between the two anchors; control points are pushed out along the exit/entry edge directions, so the line gracefully leaves/enters the node. */
+function curve(p0, p1, fromSide, toSide){
+  const off = 46;
+  const dir = s => s==="top"?[0,-1]:s==="bottom"?[0,1]:s==="left"?[-1,0]:[1,0];
+  const [fx,fy] = dir(fromSide), [tx,ty] = dir(toSide);
+  const c0 = { x:p0.x + fx*off, y:p0.y + fy*off };
+  const c1 = { x:p1.x + tx*off, y:p1.y + ty*off };
+  const d = `M${p0.x},${p0.y} C${c0.x},${c0.y} ${c1.x},${c1.y} ${p1.x},${p1.y}`;
+  // Bezier midpoint (t=0.5) used to place the label
+  const mid = (a,b,c,d2)=>0.125*a + 0.375*b + 0.375*c + 0.125*d2;
+  const mx = mid(p0.x, c0.x, c1.x, p1.x);
+  const my = mid(p0.y, c0.y, c1.y, p1.y);
+  return { d, mx, my };
+}
+
+function legend(){
+  const items=[["var(--worker)","Worker · Execute"],["var(--judge)","Judge · Adjudicate"],
+    ["var(--manager)","Manager · Evolve"],["var(--tool)","Tool"],
+    ["var(--skill)","Skill"],["var(--mem)","Memory"]];
+  document.getElementById("legend").innerHTML =
+    items.map(i=>'<span><i style="background:'+i[0]+'"></i>'+i[1]+'</span>').join('');
+}
+/* =====================================================================
+   Hover popover: shows description + the real Prompt
+   ===================================================================== */
+const pop = document.getElementById("pop");
+
+function buildPop(kind, agentId, idx, locked){
+  let name, call, desc, promptKey, accent, seq="";
+  if(kind==="func"){
+    const a = AGENTS.find(x=>x.id===agentId);
+    const f = a.funcs[idx];
+    name=f.name; call=f.call; desc=f.desc; promptKey=f.prompt; accent=ACCENT[a.id];
+    seq=f.seq||"";
+  } else {
+    const x = ASSETS[idx];
+    name=x.name; call=x.sub; desc=x.desc; promptKey=null; accent=ACCENT[x.id];
+  }
+  const seqTag = seq
+    ? '<span style="display:inline-block;min-width:24px;padding:1px 6px;'+
+      'margin-right:7px;border-radius:6px;background:'+accent+';color:#fff;'+
+      'font-size:12px;font-weight:700;vertical-align:middle">'+esc(seq)+'</span>'
+    : '';
+  let body = '<div class="p-accent" style="background:'+accent+'"></div>'+
+    '<div class="p-lockbar">🔒 Locked · edit the prompt and save to prompts.py · press Esc to close'+
+    '<button class="p-close" title="Close">×</button></div>'+
+    '<div class="p-hd"><div class="p-name">'+seqTag+esc(name)+'</div>'+
+    '<div class="p-call">'+esc(call)+'</div>'+
+    '<div class="p-desc">'+formatDesc(desc)+'</div></div>';
+  // promptKey can be a single key, or multiple keys combined with " / " (one
+  // function calling multiple prompts, e.g. deliver_for_plan = scene_synthesis
+  // + deliver_plan_curation). Look up and render each one.
+  const promptKeys = (promptKey || "").split("/").map(s=>s.trim()).filter(Boolean);
+  if(promptKeys.length === 0){
+    // This function inherently calls no LLM (pure code / data assembly).
+    body += '<div class="p-noprompt">This function does not call an LLM Prompt (pure code logic / data assembly).</div>';
+  } else {
+    promptKeys.forEach(k=>{
+      const constName = PROMPT_KEYS[k] || k;
+      const hasText = Object.prototype.hasOwnProperty.call(PROMPTS, k);
+      // Label: short key + real constant name (points to the source in prompts.py).
+      body += '<div class="p-plabel">'+esc(k)+
+        ' <span class="p-const">'+esc(constName)+'</span></div>';
+      if(!hasText){
+        // Content unavailable: either the server isn't running, or the constant name doesn't match.
+        body += '<div class="p-noprompt">'+
+          (PROMPTS_LIVE
+            ? 'Constant '+esc(constName)+' not found in prompts.py.'
+            : 'Must be started via the dashboard server (server.py) to load/edit this prompt.')+
+          '</div>';
+        return;
+      }
+      if(locked){
+        // Locked = editable: can edit + save (PATCH back to prompts.py).
+        body += '<div class="p-edit" data-const="'+esc(constName)+'">'+
+          '<textarea class="p-ta" spellcheck="false">'+esc(PROMPTS[k])+'</textarea>'+
+          '<div class="p-editbar">'+
+            '<span class="p-status"></span>'+
+            '<button class="p-reset" type="button">Reset</button>'+
+            '<button class="p-save" type="button">Save to prompts.py</button>'+
+          '</div></div>';
+      } else {
+        // Hover = read-only preview.
+        body += '<pre>'+esc(PROMPTS[k])+'</pre>';
+      }
+    });
+  }
+  pop.innerHTML = body;
+  if(locked) bindPromptEditors();
+}
+
+/* Bind each prompt editor's save/reset inside the popover. Save = PATCH /api/prompts/<const>. */
+function bindPromptEditors(){
+  pop.querySelectorAll(".p-edit").forEach(box=>{
+    const constName = box.dataset.const;
+    const ta = box.querySelector(".p-ta");
+    const status = box.querySelector(".p-status");
+    const saveBtn = box.querySelector(".p-save");
+    const resetBtn = box.querySelector(".p-reset");
+    const key = PROMPT_KEYS_INV[constName];
+    const original = (key && PROMPTS[key] != null) ? PROMPTS[key] : ta.value;
+    resetBtn.addEventListener("click", e=>{
+      e.stopPropagation();
+      ta.value = original;
+      status.textContent = ""; status.className = "p-status";
+    });
+    saveBtn.addEventListener("click", async e=>{
+      e.stopPropagation();
+      const content = ta.value;
+      if(content === original){
+        status.textContent = "No changes"; status.className = "p-status";
+        return;
+      }
+      saveBtn.disabled = true;
+      status.textContent = "Saving…"; status.className = "p-status";
+      try{
+        const res = await fetch("/api/prompts/"+encodeURIComponent(constName), {
+          method: "PATCH",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({content}),
+        });
+        if(!res.ok){
+          let msg = "HTTP " + res.status;
+          try{ const j = await res.json(); if(j.detail) msg = j.detail; }catch(_){}
+          throw new Error(msg);
+        }
+        // Persist succeeded: refresh the local cache so subsequent hover/edit shows the new value.
+        if(key) PROMPTS[key] = content;
+        status.textContent = "✓ Saved to prompts.py"; status.className = "p-status ok";
+      }catch(err){
+        status.textContent = "✗ " + err.message; status.className = "p-status err";
+      }finally{
+        saveBtn.disabled = false;
+      }
+    });
+    // Prevent clicks inside the edit area from bubbling to board (avoid accidentally triggering unlock).
+    box.addEventListener("click", e=>e.stopPropagation());
+  });
+}
+
+function placePop(ev){
+  const pr = pop.getBoundingClientRect();
+  let x = ev.clientX + 18, y = ev.clientY + 16;
+  if(x + pr.width > window.innerWidth - 10) x = ev.clientX - pr.width - 18;
+  if(x < 10) x = 10;
+  if(y + pr.height > window.innerHeight - 10)
+    y = Math.max(10, window.innerHeight - pr.height - 10);
+  pop.style.left = x+"px"; pop.style.top = y+"px";
+}
+function bindHover(){
+  let current = null;   // the currently hovered/locked target element
+  let locked = false;   // whether it is locked
+
+  function showFor(el, ev){
+    current = el;
+    buildPop(el.dataset.kind, el.dataset.agent, +el.dataset.idx, false);
+    pop.classList.remove("hidden", "locked");
+    if(ev) placePop(ev);
+  }
+  function lockOn(el, ev){
+    locked = true; current = el;
+    buildPop(el.dataset.kind, el.dataset.agent, +el.dataset.idx, true);
+    pop.classList.remove("hidden");
+    pop.classList.add("locked");
+    if(ev) placePop(ev);
+    // After locking the popover stays fixed; the close button unlocks
+    const cb = pop.querySelector(".p-close");
+    if(cb) cb.addEventListener("click", e=>{ e.stopPropagation(); unlock(); });
+  }
+  function unlock(){
+    locked = false; current = null;
+    pop.classList.add("hidden");
+    pop.classList.remove("locked");
+  }
+
+  board.addEventListener("mouseover", ev=>{
+    if(locked) return;                       // 锁定时不被悬停干扰
+    const el = ev.target.closest('[data-kind]');
+    if(!el || el===current) return;
+    showFor(el, ev);
+  });
+  board.addEventListener("mousemove", ev=>{
+    if(locked) return;                       // 锁定时浮层不跟随
+    if(current && !pop.classList.contains("hidden")) placePop(ev);
+  });
+  board.addEventListener("mouseout", ev=>{
+    if(locked) return;
+    const to = ev.relatedTarget;
+    if(current && (!to || !current.contains(to))){
+      const stillIn = to && to.closest && to.closest('[data-kind]')===current;
+      if(!stillIn){ pop.classList.add("hidden"); current=null; }
+    }
+  });
+  // 点击节点: 锁定 / 解锁(再次点同一个)
+  board.addEventListener("click", ev=>{
+    const el = ev.target.closest('[data-kind]');
+    if(!el) return;
+    if(locked && el===current){ unlock(); return; }   // 再次点击解锁
+    lockOn(el, ev);
+  });
+  // 点击浮层外的空白处解锁
+  document.addEventListener("click", ev=>{
+    if(!locked) return;
+    if(pop.contains(ev.target)) return;               // 浮层内部(滚动条等)不解锁
+    if(ev.target.closest('[data-kind]')) return;      // 节点点击由上面处理
+    unlock();
+  });
+  // Esc 解锁
+  document.addEventListener("keydown", ev=>{
+    if(ev.key==="Escape" && locked) unlock();
+  });
+}
+
+/* =====================================================================
+   可调参数面板: configs/default.yaml 的在线编辑器
+   与 prompt 完全对称——GET /api/config 拉全树, PATCH /api/config/<dotted>
+   原地改一行(保留注释), 后端写后整树过 Pydantic 校验、失败回滚。
+   纯静态打开(file:// 或没起 server.py)时拉不到, 面板显示只读提示。
+   每个顶层 yaml 段(runtime/judge/...)折叠成一组; 段内每个叶子一行。
+   ===================================================================== */
+// The four top-level yaml sections ARE the display categories (1:1 with the
+// role split). default.yaml is truly nested — runtime/worker/judge/manager —
+// so a leaf's category is simply its top-level key (path_parts[0]). read-only
+// sections (vector_store / logging / base_sop) are dropped from the panel.
+const PARAM_CATEGORIES = [
+  { id:"runtime", name:"Runtime", desc:"Task loop & concurrency budget" },
+  { id:"worker",  name:"Worker",  desc:"Plan · execute · aggregate · sandbox" },
+  { id:"judge",   name:"Judge",   desc:"Adjudication temperature & tokens" },
+  { id:"manager", name:"Manager", desc:"Asset retrieval · evolution" },
+];
+const CATEGORY_IDS = new Set(PARAM_CATEGORIES.map(c => c.id));
+// Sub-block headers shown inside a category (keyed by the 2nd path segment).
+const PARAM_SUBSECTION_DESC = {
+  planner:"Planner temperature & tokens", aggregator:"Aggregator temperature & tokens",
+  executor:"Tool-output truncation & builtin run params", sandbox:"Code execution sandbox",
+  retrieval:"Two-stage delivery: coarse recall / sampling / refined injection",
+  evolution:"Evolution engine: tool/skill/memory/governance/freeze",
+};
+// A leaf's sub-block = its 2nd path segment when the path is >=3 deep
+// (worker.<sub>.x, manager.<sub>.x); leaves directly under a category
+// (runtime.x, judge.x) have no sub-block.
+function paramSubsection(p){
+  const parts = p.path.split(".");
+  return parts.length >= 3 ? parts[1] : "";
+}
+// Display key: strip the category (and sub-block when present) prefix.
+function paramShortKey(p){
+  const parts = p.path.split(".");
+  return parts.length >= 3 ? parts.slice(2).join(".") : parts.slice(1).join(".");
+}
+
+const paramsBody = document.getElementById("params-body");
+const paramsState = document.getElementById("params-state");
+
+async function loadParams(){
+  let data;
+  try{
+    const res = await fetch("/api/config");
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    data = await res.json();
+  }catch(e){
+    paramsBody.innerHTML = '<div class="pp-empty">Must be started via the dashboard server (server.py) '+
+      'to load/edit parameters (a plain static open cannot fetch /api/config).</div>';
+    paramsState.textContent = ""; 
+    console.warn("loadParams failed (param editing disabled):", e);
+    return;
+  }
+  renderParams(data.params || []);
+  paramsState.textContent = "";
+  paramsState.className = "pp-state";
+}
+
+function renderParams(params){
+  if(!params.length){ paramsBody.innerHTML = '<div class="pp-empty">No parameters parsed.</div>'; return; }
+  // Drop read-only sections entirely (Q2: vector_store / logging not shown).
+  // Also drop freeze_assets.* — those are toggled live from the dashboard's
+  // top freeze switches (PATCH /api/freeze), so editing them here would be a
+  // confusing second control surface.
+  const visible = params.filter(p =>
+    !p.read_only
+    && CATEGORY_IDS.has(p.section)
+    && !p.path.startsWith("manager.evolution.freeze_assets.")
+  );
+  // Bucket leaves by top-level category, preserving yaml appearance order.
+  const byCat = {};
+  visible.forEach(p=>{
+    (byCat[p.section] || (byCat[p.section] = [])).push(p);
+  });
+  // Render in the fixed category order; skip any empty category.
+  paramsBody.innerHTML = PARAM_CATEGORIES
+    .filter(c => byCat[c.id] && byCat[c.id].length)
+    .map(c => catHTML(c, byCat[c.id]))
+    .join("");
+  bindParams();
+}
+
+// Render one CATEGORY: a top-level collapsible group. Leaves nested under a
+// sub-block (worker.<sub>.x, manager.<sub>.x) get a light sub-header; leaves
+// directly under the category (runtime.x, judge.x) render as bare rows.
+function catHTML(cat, items){
+  // Group by sub-block (2nd path segment), in first-seen order. "" = no block.
+  const secOrder = [], bySec = {};
+  items.forEach(p=>{
+    const sub = paramSubsection(p);
+    if(!(sub in bySec)){ bySec[sub] = []; secOrder.push(sub); }
+    bySec[sub].push(p);
+  });
+  const inner = secOrder.map(sub=>{
+    const rows = bySec[sub].map(rowHTML).join("");
+    if(!sub) return rows;  // bare leaves directly under the category
+    const sd = PARAM_SUBSECTION_DESC[sub] || "";
+    return '<div class="pp-subsec">'+
+      '<div class="pp-subsec-hd"><span class="pp-subsec-name">'+esc(sub)+'</span>'+
+      (sd?'<span class="pp-subsec-desc">'+esc(sd)+'</span>':'')+'</div>'+
+      rows+'</div>';
+  }).join("");
+  return '<div class="pp-sec collapsed" data-sec="'+esc(cat.id)+'">'+
+    '<div class="pp-sec-hd">'+
+      '<span class="pp-caret">▼</span>'+
+      '<span class="pp-sec-name">'+esc(cat.name)+'</span>'+
+      '<span class="pp-sec-count">'+items.length+'</span>'+
+      (cat.desc?'<span class="pp-sec-desc" title="'+esc(cat.desc)+'">'+esc(cat.desc)+'</span>':'')+
+    '</div>'+
+    '<div class="pp-sec-body">'+inner+'</div>'+
+  '</div>';
+}
+
+function rowHTML(p){
+  // 输入框初值: 字符串原样, null 显示为 "null", 其余转字符串。
+  const v = p.value===null ? "null" : String(p.value);
+  const dis = p.read_only ? " disabled" : "";
+  // 短键名: 去掉大类(及子块)前缀, 更易读。
+  const shortKey = paramShortKey(p);
+  return '<div class="pp-row" data-path="'+esc(p.path)+'" data-type="'+esc(p.type)+'"'+
+    ' data-orig="'+esc(v)+'">'+
+    '<div class="pp-meta">'+
+      '<div class="pp-key">'+esc(shortKey)+
+        '<span class="pp-type">'+esc(p.type)+'</span></div>'+
+      (p.comment?'<div class="pp-cmt">'+esc(p.comment)+'</div>':'')+
+    '</div>'+
+    '<div class="pp-ctrl">'+
+      '<input class="pp-input" type="text" spellcheck="false" value="'+esc(v)+'"'+dis+'>'+
+      '<div class="pp-act">'+
+        (p.read_only ? '' :
+          '<button class="pp-save" type="button" disabled>Save</button>'+
+          '<button class="pp-revert" type="button" disabled>Revert</button>')+
+      '</div>'+
+      (p.read_only ? '' : '<div class="pp-msg"></div>')+
+    '</div>'+
+  '</div>';
+}
+
+function bindParams(){
+  // 折叠/展开
+  paramsBody.querySelectorAll(".pp-sec-hd").forEach(hd=>{
+    hd.addEventListener("click", ()=>hd.parentElement.classList.toggle("collapsed"));
+  });
+  // 每行的编辑/保存/还原
+  paramsBody.querySelectorAll(".pp-row").forEach(row=>{
+    const input = row.querySelector(".pp-input");
+    if(input.disabled) return;
+    const saveBtn = row.querySelector(".pp-save");
+    const revertBtn = row.querySelector(".pp-revert");
+    const msg = row.querySelector(".pp-msg");
+    const orig = row.dataset.orig;
+    function refreshDirty(){
+      const dirty = input.value !== orig;
+      input.classList.toggle("dirty", dirty);
+      saveBtn.disabled = !dirty;
+      revertBtn.disabled = !dirty;
+      if(!dirty && msg.classList.contains("err")){ msg.textContent=""; msg.className="pp-msg"; }
+    }
+    input.addEventListener("input", ()=>{ msg.textContent=""; msg.className="pp-msg"; refreshDirty(); });
+    input.addEventListener("keydown", e=>{ if(e.key==="Enter" && !saveBtn.disabled) saveBtn.click(); });
+    revertBtn.addEventListener("click", ()=>{ input.value = orig; refreshDirty(); });
+    saveBtn.addEventListener("click", ()=>saveParam(row, input, saveBtn, revertBtn, msg));
+  });
+}
+
+async function saveParam(row, input, saveBtn, revertBtn, msg){
+  const path = row.dataset.path;
+  const value = input.value;
+  saveBtn.disabled = true; revertBtn.disabled = true;
+  msg.textContent = "Saving…"; msg.className = "pp-msg";
+  try{
+    const res = await fetch("/api/config/"+path.split(".").map(encodeURIComponent).join("."), {
+      method:"PATCH", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({value}),
+    });
+    if(!res.ok){
+      let m = "HTTP " + res.status;
+      try{ const j = await res.json(); if(j.detail) m = j.detail; }catch(_){}
+      throw new Error(m);
+    }
+    const j = await res.json();
+    // 用后端实际落盘的值刷新基线(可能被类型规整, 如 "9 "->9)。
+    const saved = j.value===null ? "null" : String(j.value);
+    row.dataset.orig = saved;
+    input.value = saved;
+    input.classList.remove("dirty");
+    msg.textContent = "✓ Saved"; msg.className = "pp-msg ok";
+  }catch(err){
+    msg.textContent = "✗ " + err.message; msg.className = "pp-msg err";
+    saveBtn.disabled = false; revertBtn.disabled = false;
+  }
+}
+
+/* =====================================================================
+   记忆标签编辑器: configs/memory_tags.json 的在线编辑
+   GET /api/memory_tags 拉全文档, PUT /api/memory_tags 整体保存
+   (后端过 MemoryTagsConfig 校验、失败回滚)。支持增删 axis、增删 tag、
+   编辑 key 与定义。和模型配置并列, 用 tab 切换。
+   ===================================================================== */
+const tagsBody = document.getElementById("tags-body");
+let TAGS_LOADED = false;
+let TAGS_LIVE = false;
+
+// 当前 tab。切到 tags 时按需懒加载一次。
+document.querySelectorAll(".pp-tab").forEach(tab=>{
+  tab.addEventListener("click", ()=>{
+    document.querySelectorAll(".pp-tab").forEach(t=>t.classList.remove("active"));
+    tab.classList.add("active");
+    const isTags = tab.dataset.tab === "tags";
+    paramsBody.style.display = isTags ? "none" : "";
+    tagsBody.style.display = isTags ? "" : "none";
+    if(isTags && !TAGS_LOADED) loadTags();
+  });
+});
+
+async function loadTags(){
+  let doc;
+  try{
+    const res = await fetch("/api/memory_tags");
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const j = await res.json();
+    doc = j.data || {};
+    TAGS_LIVE = true;
+  }catch(e){
+    tagsBody.innerHTML = '<div class="pp-empty">Must be started via the dashboard server (server.py) '+
+      'to load/edit memory tags.</div>';
+    console.warn("loadTags failed:", e);
+    return;
+  }
+  TAGS_LOADED = true;
+  renderTags(doc);
+}
+
+function renderTags(doc){
+  const axes = (doc && typeof doc.axes==="object" && doc.axes) ? doc.axes : {};
+  const applyTo = Array.isArray(doc.apply_to) ? doc.apply_to.join(", ") : "";
+  const multiValue = doc.multi_value !== false;   // 默认 true
+  const lessonFormat = typeof doc.lesson_format==="string" ? doc.lesson_format : "";
+
+  let html = '<div class="mt-note">Tags only affect format &amp; dedup when \'writing memory\', '+
+    'never participating in retrieval gating. Leaving it empty (deleting all axes) turns off tagging, behaving the same as deleting the file.</div>';
+
+  // 各 axis
+  Object.keys(axes).forEach(axisName=>{
+    html += axisHTML(axisName, axes[axisName] || {});
+  });
+  html += '<button class="mt-add axis" type="button" data-act="add-axis">+ Add dimension (axis)</button>';
+
+  // Scalar fields
+  html += '<div class="mt-scalar"><div class="mt-label">apply_to</div>'+
+    '<div class="mt-sub">Which memory types need tagging (comma-separated, e.g. strategic). Empty = no tagging.</div>'+
+    '<input type="text" id="mt-apply-to" value="'+esc(applyTo)+'" spellcheck="false"></div>';
+  html += '<div class="mt-scalar"><div class="mt-label">multi_value</div>'+
+    '<div class="mt-sub">Whether a dimension allows multiple values.</div>'+
+    '<select id="mt-multi" style="font-size:11.5px;padding:5px 8px;border-radius:7px;'+
+      'border:1px solid var(--line);font-family:ui-monospace,monospace">'+
+      '<option value="true"'+(multiValue?" selected":"")+'>true (allow multiple)</option>'+
+      '<option value="false"'+(!multiValue?" selected":"")+'>false (single value)</option>'+
+    '</select></div>';
+  html += '<div class="mt-scalar"><div class="mt-label">lesson_format</div>'+
+    '<div class="mt-sub">The \'how to write an experience\' template injected verbatim into the distillation prompt. Empty = not injected.</div>'+
+    '<textarea id="mt-lesson" spellcheck="false" style="min-height:90px">'+esc(lessonFormat)+'</textarea></div>';
+
+  // Save bar
+  html += '<div class="mt-savebar">'+
+    '<button class="mt-save" type="button" id="mt-save">Save to memory_tags.json</button>'+
+    '<button class="mt-reload" type="button" id="mt-reload">Reload</button>'+
+    '<span class="mt-msg" id="mt-msg"></span></div>';
+
+  tagsBody.innerHTML = html;
+  bindTagsControls();
+}
+
+function axisHTML(name, spec){
+  const desc = (spec && typeof spec.description==="string") ? spec.description : "";
+  const values = (spec && typeof spec.values==="object" && spec.values) ? spec.values : {};
+  let vals = "";
+  Object.keys(values).forEach(tag=>{
+    vals += valHTML(tag, values[tag]);
+  });
+  return '<div class="mt-axis" data-axis>'+
+    '<div class="mt-axis-hd">'+
+      '<input class="mt-axis-name" type="text" value="'+esc(name)+'" spellcheck="false" placeholder="Dimension name">'+
+      '<button class="mt-del" type="button" data-act="del-axis" title="Delete the entire dimension">×</button>'+
+    '</div>'+
+    '<div class="mt-axis-body">'+
+      '<textarea class="mt-axis-desc" spellcheck="false" placeholder="Description of this dimension (fed to the agent)">'+esc(desc)+'</textarea>'+
+      '<div class="mt-vals">'+vals+'</div>'+
+      '<button class="mt-add" type="button" data-act="add-val">+ Add value (tag)</button>'+
+    '</div></div>';
+}
+
+function valHTML(tag, def){
+  const d = typeof def==="string" ? def : "";
+  return '<div class="mt-val" data-val>'+
+    '<div class="mt-val-hd">'+
+      '<input class="mt-val-key" type="text" value="'+esc(tag)+'" spellcheck="false" placeholder="value key">'+
+      '<button class="mt-del" type="button" data-act="del-val" title="Delete this value">×</button>'+
+    '</div>'+
+    '<textarea class="mt-val-def" spellcheck="false" placeholder="Definition of this value">'+esc(d)+'</textarea>'+
+  '</div>';
+}
+
+// 一次性绑定: 用事件委托处理所有增删按钮 + 保存/重载, 避免重复挂监听。
+function bindTagsControls(){
+  tagsBody.onclick = (e)=>{
+    const btn = e.target.closest("[data-act],#mt-save,#mt-reload");
+    if(!btn) return;
+    const act = btn.dataset.act;
+    if(act === "add-axis"){
+      btn.insertAdjacentHTML("beforebegin",
+        axisHTML("new_axis", {description:"", values:{}}));
+    } else if(act === "del-axis"){
+      btn.closest("[data-axis]").remove();
+    } else if(act === "add-val"){
+      // 按钮前一个兄弟是 .mt-vals 容器。
+      btn.previousElementSibling.insertAdjacentHTML("beforeend", valHTML("new_tag", ""));
+    } else if(act === "del-val"){
+      btn.closest("[data-val]").remove();
+    } else if(btn.id === "mt-save"){
+      saveTags();
+    } else if(btn.id === "mt-reload"){
+      TAGS_LOADED = false; loadTags();
+    }
+  };
+}
+
+// 从 DOM 收集成 memory_tags 文档结构。
+function collectTags(){
+  const axes = {};
+  tagsBody.querySelectorAll("[data-axis]").forEach(axisEl=>{
+    const name = axisEl.querySelector(".mt-axis-name").value.trim();
+    if(!name) return;   // 跳过空名维度
+    const description = axisEl.querySelector(".mt-axis-desc").value;
+    const values = {};
+    axisEl.querySelectorAll("[data-val]").forEach(valEl=>{
+      const k = valEl.querySelector(".mt-val-key").value.trim();
+      if(!k) return;
+      values[k] = valEl.querySelector(".mt-val-def").value;
+    });
+    axes[name] = { description, values };
+  });
+  const applyTo = document.getElementById("mt-apply-to").value
+    .split(",").map(s=>s.trim()).filter(Boolean);
+  const multiValue = document.getElementById("mt-multi").value === "true";
+  const lessonFormat = document.getElementById("mt-lesson").value;
+  const doc = { axes, apply_to: applyTo, multi_value: multiValue };
+  if(lessonFormat) doc.lesson_format = lessonFormat;
+  return doc;
+}
+
+async function saveTags(){
+  const saveBtn = document.getElementById("mt-save");
+  const msg = document.getElementById("mt-msg");
+  const doc = collectTags();
+  saveBtn.disabled = true;
+  msg.textContent = "Saving…"; msg.className = "mt-msg";
+  try{
+    const res = await fetch("/api/memory_tags", {
+      method:"PUT", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({data: doc}),
+    });
+    if(!res.ok){
+      let m = "HTTP " + res.status;
+      try{ const j = await res.json(); if(j.detail) m = j.detail; }catch(_){}
+      throw new Error(m);
+    }
+    msg.textContent = "✓ Saved to memory_tags.json"; msg.className = "mt-msg ok";
+  }catch(err){
+    msg.textContent = "✗ " + err.message; msg.className = "mt-msg err";
+  }finally{
+    saveBtn.disabled = false;
+  }
+}
+
+/* ===== 启动 ===== */
+layout();
+legend();
+bindHover();
+// 节点渲染后量尺寸: 先把 Manager 顶边对齐 Worker, 再等一帧画线 (布局稳定)
+alignManagerTop();
+requestAnimationFrame(drawWires);
+// 异步从 server.py 拉取 prompts.py 的真实内容（唯一真相源）。拉到后无需重绘
+// 静态结构，浮层在 hover/lock 时按需读取 PROMPTS 即可拿到最新值。
+loadPrompts();
+// 异步从 server.py 拉取 default.yaml 的可调参数(真相源), 渲染成可编辑面板。
+loadParams();
+let _rt;
+window.addEventListener("resize", ()=>{ clearTimeout(_rt);
+  _rt = setTimeout(()=>{ alignManagerTop(); drawWires(); }, 150); });
+</script>
+</body>
+</html>
