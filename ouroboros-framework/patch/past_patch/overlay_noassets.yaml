@@ -1,0 +1,46 @@
+# NO-PERSISTENCE arm for past: zero memory recall, zero skill injection.
+# Applied with `--config-overlay`, so it lands AFTER this patch's config.yaml and
+# never touches configs/default.yaml.
+#
+# Deliberately BYTE-EQUIVALENT in effect to lifelong's and appworld's no-assets
+# overlays, so "no assets" means the same thing on every benchmark and the
+# ablations stay comparable.
+#
+# WHAT THIS IS FOR
+# ----------------
+# Every family ships a `control_no_persistence` episode whose grading target is
+# identical to its `eval_near` sibling but which is supposed to run WITHOUT the
+# learned rule available. The difference between the two IS the persistence
+# effect. Running that control with the pool live would measure nothing.
+#
+# ⚠ The pairing canNOT be verified with Qdrant access counters: under a frozen
+# pool `access_count` does not move. Use the trajectory's `injected_memories`
+# instead — it must be empty for every subtask in this arm.
+#
+# 0 vs null IS LOAD-BEARING
+# -------------------------
+# Manager resolves these with `is not None` (runtime/manager.py:247-266), so 0 is
+# PRESERVED rather than falling back to candidate_budget_default, and the screen
+# then skips each bucket's recall outright (manager.py:480, 488). That skip has to
+# be explicit because qdrant reads limit=0 as "NO limit" -- the budget never
+# reaches qdrant, so a naive 0 without the skip would recall everything.
+#
+# All four buckets are named, so candidate_budget_default is never consulted; it
+# stays present only because the schema requires it (core/config.py:562).
+manager:
+  retrieval:
+    candidate_budget_default: 0
+    candidate_budget_strategic: 0
+    candidate_budget_procedural: 0
+    candidate_budget_tool: 0
+    candidate_budget_base: 0
+    # scored[:0] == [] in SkillPacker.search_semantic (skill_packer.py:852) and in
+    # its token-overlap fallback (skill_packer.py:824).
+    skill_top_k: 0
+    # Defence in depth: with every budget at 0 this cap has nothing to cap, but it
+    # also zeroes _fallback_inject_memory = min(4, max_inject_memory), so a future
+    # budget edit cannot quietly re-open the curation-failure path.
+    max_inject_memory: 0
+    # tool_top_k is deliberately ABSENT, same as appworld and lifelong: 0 there
+    # means "no screen, pass the FULL registry" (manager.py:544), which would
+    # inject MORE tools, not fewer. The opposite of what this file is for.

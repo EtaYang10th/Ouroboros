@@ -1,0 +1,23 @@
+# Model config for the past dataset (≈ configs/models.yaml).
+#
+# The model and its key must be changed TOGETHER: this deployment's two keys carry
+# disjoint permissions (OURO_LLM_API_KEY -> gemini-2.5-pro, OURO_LLM_API_KEY_2 ->
+# the gemini-3.x flash line), so a mismatched pair fails every call with "no model
+# permission" rather than falling back. gemini-3.7-flash under KEY_2 was confirmed
+# live before this was switched off 3.5-flash.
+llm:
+  default_model: "gemini-3.7-flash"
+  api_key_env: "OURO_LLM_API_KEY_2"
+  # Deterministic. Family episodes are compared against each other (cold vs
+  # eval_near, with- vs without-persistence), so sampling noise would show up as
+  # a retention effect.
+  temperature: 0.0
+
+  # Honored by the gateway but NOT reported back on the streaming path the
+  # framework uses, so every trajectory here shows reasoning_tokens 0 while the
+  # model does think (measured: streamed time-to-first-token 11.1s at this budget
+  # vs 4.6s with thinking off; non-streamed reports 2-4k reasoning tokens for the
+  # same prompt). Recorded token totals are a lower bound on real spend.
+  thinking:
+    budget_tokens: 24576
+    include_thoughts: false

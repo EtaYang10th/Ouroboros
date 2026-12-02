@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "worker_case.schema.json",
+  "title": "Public Worker case v1",
+  "description": "Only pre-cut observations and branchable environment references are visible; no answer, hidden verifier state, or future trajectory is included.",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": 1 },
+    "case_id": { "type": "string", "pattern": "^case:[0-9a-f]{64}$" },
+    "episode_id": { "type": "string", "pattern": "^ep:[0-9a-f]{64}$" },
+    "role": { "const": "worker" },
+    "split": { "enum": ["train", "dev", "test"] },
+    "case_family": { "const": "microtask" },
+    "prompt_version": { "type": "string", "minLength": 1 },
+    "public_input": {
+      "type": "object",
+      "properties": {
+        "task_prompt": { "type": "string" },
+        "visible_constraints": { "type": "array", "items": { "type": "string" } },
+        "pre_cut_observations": { "type": "array", "items": { "type": "object" } },
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "asset_id": { "$ref": "#/$defs/asset_id" },
+              "kind": { "enum": ["memory", "skill", "tool"] },
+              "text": { "type": "string" }
+            },
+            "required": ["asset_id", "kind", "text"],
+            "additionalProperties": false
+          }
+        },
+        "tool_schemas": { "type": "array", "items": { "type": "object" } },
+        "environment_ref": { "$ref": "#/$defs/relative_path" },
+        "environment_sha256": { "$ref": "#/$defs/sha256" },
+        "temperature": { "type": "number", "minimum": 0 },
+        "delivery_requirements": { "type": "array", "items": { "type": "string" } },
+        "messages": {
+          "type": "array", "minItems": 2,
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": { "enum": ["system", "user"] },
+              "content": {
+                "anyOf": [
+                  { "type": "string" },
+                  { "type": "array", "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": { "enum": ["text", "image_ref"] },
+                      "text": { "type": "string" },
+                      "ref": { "$ref": "#/$defs/relative_path" }
+                    },
+                    "required": ["type"],
+                    "allOf": [
+                      { "if": { "properties": { "type": { "const": "text" } } },
+                        "then": { "required": ["text"] } },
+                      { "if": { "properties": { "type": { "const": "image_ref" } } },
+                        "then": { "required": ["ref"] } }
+                    ],
+                    "additionalProperties": false
+                  } }
+                ]
+              }
+            },
+            "required": ["role", "content"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["task_prompt", "visible_constraints", "pre_cut_observations", "assets", "tool_schemas", "environment_ref", "delivery_requirements", "messages"],
+      "additionalProperties": false
+    },
+    "input_sha256": { "$ref": "#/$defs/sha256" }
+  },
+  "required": ["schema_version", "case_id", "episode_id", "role", "split", "case_family", "prompt_version", "public_input", "input_sha256"],
+  "additionalProperties": false,
+  "$defs": {
+    "asset_id": { "type": "string", "pattern": "^asset:(memory|skill|tool):[0-9a-f]{16}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "relative_path": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+" }
+  }
+}

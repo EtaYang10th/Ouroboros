@@ -1,0 +1,19 @@
+manager:
+  evolution:
+    freeze_assets:
+      tools: true
+      skills: false
+      memory: false
+  retrieval:
+    candidate_budget_default: 10
+    candidate_budget_strategic: 10
+    candidate_budget_procedural: 6
+    candidate_budget_tool: 6
+    candidate_budget_base: 6
+    skill_top_k: 5
+    max_inject_memory: 14
+verifier:
+  enabled: true
+  allow_on_frozen: true
+  override_task_grade: true
+  abandon_on_verifier_error: true

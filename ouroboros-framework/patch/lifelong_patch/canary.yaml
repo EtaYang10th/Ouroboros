@@ -1,0 +1,35 @@
+# lifelong canary protocol — the DATASET half of configs/canary_combos.yaml.
+#
+# Same split as this patch's config.yaml (≈ configs/default.yaml): the global
+# file keeps the runtime PROFILES (current / conservative / balanced), which are
+# framework knobs; what lives here is only true of LifelongAgentBench — its
+# subsets, how to run and score them, and which metrics gate the comparison.
+#
+# Documentation, not a code input: no loader reads this file.
+#
+# `<profile>` below is one of the profiles in configs/canary_combos.yaml.
+
+dataset: lifelong
+
+# Strata a canary sample must span. knowledge_graph is deliberately absent: it
+# needs a graph backend this deployment does not run (see `unsupported` below),
+# so including it would report an environment gap as a profile regression.
+coverage: [db_bench, os_interaction, high_token, retry, tool_error]
+
+unsupported:
+  knowledge_graph: "no configured graph backend (Virtuoso not running here)"
+
+commands:
+  # Item ids stay OUT of the repository: export CANARY_LIFELONG_ITEMS first.
+  run: >-
+    python scripts/run_eval.py --dataset lifelong --frozen
+    --canary-profile <profile>
+    --item "$CANARY_LIFELONG_ITEMS"
+    --traj-dirname "trajectories_canary_<profile>"
+  score: >-
+    python patch/lifelong_patch/calc_metrics_lab.py
+    --traj "results/lifelong/trajectories_canary_<profile>"
+
+# Read off the scorer above. Profile-level gates (cost reduction, truncated
+# bodies) are in configs/canary_combos.yaml and apply to every dataset.
+quality_gates: [db_bench_accuracy, os_interaction_accuracy, executable_rate]

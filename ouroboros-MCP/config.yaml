@@ -1,0 +1,44 @@
+# ouroboros-MCP 配置。没写的项沿用 包内 _engine/configs/{default,models}.yaml。
+# 相对路径以本文件所在目录为基准。
+
+pool:
+  name: default                 # 资产池名：决定 .sea/<name>/ 子目录和 qdrant collection
+  dir: ./                       # 数据根目录；资产位于 ./.sea/<name>/，与主框架一致
+  qdrant: local                 # local = 文件模式（单进程独占）；或 "host:port" 走 qdrant server
+
+env_file: ./.env                # LLM key / base_url 从这里读
+
+llm:
+  model: gemini-3.5-flash       # manager 与 judge 共用
+  manager_model: ""             # 非空则单独覆盖 manager
+  judge_model: ""               # 非空则单独覆盖 judge
+  api_key_env: OURO_LLM_API_KEY_2
+  base_url_env: OURO_LLM__BASE_URL
+
+embedding:
+  local_model: sentence-transformers/all-MiniLM-L6-v2
+  dimensions: 384
+
+evolve:
+  memory: true
+  skills: false
+  tools: false                  # 暂不支持
+
+retrieval:
+  memory_strategic: 10          # 每类记忆的粗筛候选数，0 = 关闭该类
+  memory_procedural: 6
+  memory_tool: 6
+  memory_base: 6                # 主框架的基础/种子记忆候选数
+  skill_top_k: 5
+  max_inject_memory: 14         # manager 精选后最多推送的记忆条数
+  memory_min_cosine: 0.2
+  skill_min_cosine: 0.25
+  temperature: 0.3              # 记忆采样温度，0 = 确定性 top-k
+  skill_temperature: 0.3
+  keyword_pack: true            # 关键词检索也匹配每条记忆的补充包、按关键词稀有度排序；写入时维护补充包
+
+governance:                     # 按 distill/label 调用次数计，0 = 关闭
+  merge_interval: 50
+  governance_interval: 128
+  compaction_interval: 50
+  bucket_interval: 100

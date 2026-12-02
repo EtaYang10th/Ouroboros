@@ -1,0 +1,103 @@
+# skillflow_patch domain config (≈ configs/default.yaml). Non-model settings only;
+# the LLM/embedding config lives in this patch's own models.yaml
+# (≈ configs/models.yaml). Overrides apply only while this patch is active.
+config_overrides:
+  runtime:
+    # Explore the inputs -> write a script -> run it -> read the output back ->
+    # fix. Tighter than SkillsBench's 30 because the tasks are homogeneous and the
+    # deliverable is a single file: there is no multi-service environment to
+    # discover, and the instruction already states the output schema.
+    max_steps: 24
+    # Extra turns for the SINK subtask only, so exploration cannot borrow them.
+    # The deliverable is written last and is the only thing graded.
+    terminal_subtask_extra_steps: 12
+    # The real structure is two layers: parse the inputs, produce the deliverable.
+    # A third is depth for its own sake on a task this shape.
+    max_plan_depth: 2
+    max_parallel_subtasks: 2
+    # PROTOCOL DIVERGENCE, kept small: upstream allows no retries. One whole-task
+    # retry gives harness noise (a transient apt mirror failure, an LLM timeout) a
+    # chance to be survived; report the headline off `first_attempt_outcome` for a
+    # number comparable to an upstream row. Set to 0 to match upstream exactly.
+    max_task_replans: 1
+    # THE FAMILY PROTOCOL DEPENDS ON THIS. Tasks arrive in difficulty order and
+    # each one is supposed to see the assets its predecessor produced, so they
+    # must run one at a time. Parallelism comes from run_families.sh starting one
+    # PROCESS per family, not from running a family's rungs concurrently.
+    # (--shards cannot substitute: its stride split would scatter one family
+    # across N processes.)
+    max_parallel_tasks: 1
+  worker:
+    executor:
+      # Must exceed run_task_bash._MAX_CALL_TIMEOUT (1800) so the INNER, per-task
+      # ceiling fires: only it knows the task's declared budget and returns
+      # partial output plus `timed_out`.
+      synthesized_tool_timeout: 1920
+      # Matched to models.yaml so the executor loop is not capped below the
+      # model's thinking budget.
+      thinking_budget_tokens: 24576
+
+  # The objective anchor, on for THIS dataset only (global default is off). The
+  # deliverable is a spreadsheet compared cell by cell; a Judge reading the
+  # trajectory cannot tell a correct file from a plausible-looking one, and a
+  # self-evolving loop that also self-supervises would distill lessons from false
+  # successes. The oracle output file lives in tests/, so a FROZEN run must not
+  # receive this.
+  verifier:
+    enabled: true
+    allow_on_frozen: false
+    # The suite's max declared budget (600) plus margin for test.sh's own pytest
+    # invocation and, on some tasks, an install preamble. Each task's own declared
+    # budget is still enforced inside verify_skillflow.
+    timeout_sec: 900
+    # On, against the global default, because for THIS suite the names alone carry
+    # nothing: every task's outer wrapper is the same single
+    # `test_output.py::test_legacy_pytest_suite`, so a failing run named no cause
+    # at all. What this flag now admits is that string plus the redacted failing
+    # comparisons from `verify_skillflow.redact_assertions` — each one a bound the
+    # deliverable missed (`assert 10515600 >= 10972800`, `KeyError: 'rows'`), with
+    # collection literals, float runs and per-cell "expected X, got Y" listings
+    # dropped so the answer key cannot travel with them.
+    #
+    # Measured cost of leaving it off: across one full suite 63% of inner
+    # assertions already passed and 31 of 71 failures missed by one or two, while
+    # the Judge's recorded diagnosis had to guess the cause — for all 8 PPT tasks
+    # it blamed OOXML schema or lost media when 7 of them failed one width bound.
+    # The replan plans against that tip and the distilled memory preserves it, so
+    # the guess propagates into the asset pool.
+    expose_failed_check_names: true
+    override_task_grade: true
+    # No score means the item is not gradeable, and a replan would spend another
+    # container build under the very signal the anchor replaces. Recorded FAILURE
+    # and labelled `[abandoned]`; never a 0.
+    abandon_on_verifier_error: true
+
+  manager:
+    evolution:
+      asset_feedback_mode: task_end
+      # Unfreeze tool/skill CREATION (global default ships frozen). Whether skills
+      # grow within a family and get reused in its later rungs IS the measurement.
+      freeze_assets:
+        tools: false
+        skills: false
+      memory_governance:
+        # MUST be 0. The sweep counter accumulates across runs and knows nothing
+        # about family boundaries, so at the default 100 a bulk deletion lands in
+        # the middle of a family and removes the assets the previous rung just
+        # wrote — which is exactly the thing being measured.
+        bucket_sweep_interval: 0
+        # A family is 8-9 rungs, so the global 128 cannot fire inside one and no
+        # rung ever benefits from what governance would have done. 3 puts the
+        # first sweep after rung 3, leaving rungs 4-9 to see its effect.
+        interval: 3
+        promote_enabled: true
+        promote_to_evolved_skills: true
+        # Reachable inside a family: a memory needs 3 useful hits, and rungs are
+        # near-duplicates of one workflow, so a genuinely reused lesson clears
+        # this by rung 4-5 while a one-off does not.
+        promote_useful_min: 3
+
+# Per-dataset dashboard / tmux defaults. 8904 is free: 8901 lifelong, 8902 skills,
+# 8903 appworld, 8905 past.
+dashboard_port: 8904
+tmux_session: "ouroboros-skillflow"

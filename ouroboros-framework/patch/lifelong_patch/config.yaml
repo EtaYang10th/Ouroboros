@@ -1,0 +1,40 @@
+# lifelong_patch domain config (≈ configs/default.yaml). Non-model settings
+# only; the LLM/embedding config lives in this patch's own models.yaml
+# (≈ configs/models.yaml). Overrides apply only while this patch is active.
+config_overrides:
+  runtime:
+    # os_interaction's rhythm is inspect -> read -> write -> stat-verify -> fix,
+    # which leaves no slack at the global default of 7.
+    max_steps: 10
+    max_task_replans: 2
+    # IO-bound (LLM API calls); watch for 429s before raising.
+    max_parallel_tasks: 8
+  verifier:
+    enabled: true
+    allow_on_frozen: false
+    # Covers a cold OS/MariaDB image plus the isolated replay.
+    timeout_sec: 2700
+    expose_failed_check_names: false
+    override_task_grade: true
+    abandon_on_verifier_error: true
+  # Unfreeze tool/skill CREATION for lifelong ONLY (global default ships frozen).
+  manager:
+    evolution:
+      asset_feedback_mode: task_end
+      freeze_assets:
+        # OS tasks are solved with short shell commands (python -c is 0.15% of
+        # run_bash calls), so there is no code to forge from.
+        tools: true
+        skills: false
+  worker:
+    executor:
+      # Tighter than the global 6000: every message is resent on each tool-calling
+      # turn, and the tool bodies here already self-cap at 4000.
+      tool_message_chars: 1500
+      # Collapse a byte-identical tool result into a pointer from its 2nd
+      # occurrence (the first is always sent in full).
+      dedupe_repeated_tool_results: true
+
+# Per-dataset dashboard / tmux defaults.
+dashboard_port: 8901
+tmux_session: "ouroboros-lifelong"

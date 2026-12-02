@@ -1,0 +1,51 @@
+[project]
+name = "ouroboros-mcp"
+version = "0.1.0"
+description = "ouroboros Manager/Judge as an MCP server: asset push, distillation, GT-based labeling"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp==2.3.0",
+    "pydantic>=2.12,<3.0",
+    "pydantic-settings>=2.0",
+    "litellm>=1.40",
+    "openai>=1.30",
+    "qdrant-client==1.18.0",
+    "numpy>=1.24",
+    "pyyaml>=6.0",
+    "httpx>=0.28,<1.0",
+    "anyio>=4.9",
+    "sentence-transformers==5.5.1",
+    "torch>=2.0",
+    "transformers==4.49.0",
+    "tokenizers==0.21.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+ouroboros-mcp = "ouroboros_mcp.server:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ouroboros_mcp", "ouroboros_mcp.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"ouroboros_mcp" = [
+    "resources/default_config.yaml",
+    "resources/skills/ouroboros-mcp/SKILL.md",
+]
+"ouroboros_mcp._engine" = ["configs/*.yaml", "SOURCE_MANIFEST.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

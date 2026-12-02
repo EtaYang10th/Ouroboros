@@ -1,0 +1,34 @@
+# SINGLE-MECHANISM arm: memory available, skills withheld.
+#
+# WHY THIS ARM EXISTS
+# -------------------
+# Each family declares the substrate it is ABOUT (`expected_substrate`; measured
+# across the 26 families: skill 10, memory 7, session_search 6, mixed 3), and
+# upstream's grader enforces that choice — `_apply_mechanism_caps` caps completion
+# at 0.25 for an evaluation episode that shows no use of the EXPECTED signal, even
+# if it solved the task by another route.
+#
+# So on the main table a memory-substrate family should be measured with memory as
+# the available mechanism. Leaving skills on lets the agent pack a skill that
+# encodes the rule, solve every eval episode from it, and still be capped at 0.25 —
+# which reads as a failure to learn when it is actually a substrate mismatch.
+#
+# Apply this to the 7 `memory` families. `overlay_skill_only.yaml` is the mirror
+# for the 10 `skill` families. The 6 `session_search` families have no Ouroboros
+# equivalent (there is no cross-session transcript search), so they are reported
+# as a known-unsupported mechanism rather than approximated. The 3 `mixed`
+# families run with everything on, which is what `mixed` means.
+#
+# An additional all-mechanisms-on arm is worth running alongside as the evidence
+# for Ouroboros's own advantage, since nothing in Ouroboros requires the agent to
+# commit to one substrate.
+#
+# See overlay_noassets.yaml for why `candidate_budget_*: 0` is a true zero while
+# `tool_top_k: 0` means the opposite.
+manager:
+  retrieval:
+    # scored[:0] == [] in SkillPacker.search_semantic (skill_packer.py:852) and in
+    # its token-overlap fallback (skill_packer.py:824). This is the whole ablation:
+    # no skill reaches the prompt, so `skill_read_count` stays 0 and the mechanism
+    # actually exercised is unambiguous.
+    skill_top_k: 0

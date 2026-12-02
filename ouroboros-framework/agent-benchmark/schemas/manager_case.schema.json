@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "manager_case.schema.json",
+  "title": "Public Manager case v1",
+  "description": "Selection-time snapshot only. The candidate pool and messages are frozen before Worker execution.",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": 1 },
+    "case_id": { "type": "string", "pattern": "^case:[0-9a-f]{64}$" },
+    "episode_id": { "type": "string", "pattern": "^ep:[0-9a-f]{64}$" },
+    "role": { "const": "manager" },
+    "split": { "enum": ["train", "dev", "test"] },
+    "case_family": { "enum": ["native_curation", "reconstructed_pool"] },
+    "prompt_version": { "type": "string", "minLength": 1 },
+    "public_input": {
+      "type": "object",
+      "properties": {
+        "messages": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/message" } },
+        "output_schema": { "type": "object" },
+        "candidate_assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "asset_id": { "$ref": "#/$defs/asset_id" },
+              "kind": { "enum": ["memory", "skill", "tool"] },
+              "text": { "type": "string" },
+              "visible_history": { "type": ["string", "null"] }
+            },
+            "required": ["asset_id", "kind", "text"],
+            "additionalProperties": false
+          }
+        },
+        "budgets": {
+          "type": "object",
+          "properties": {
+            "memory": { "type": "integer", "minimum": 0 },
+            "skill": { "type": "integer", "minimum": 0 },
+            "tool": { "type": "integer", "minimum": 0 }
+          },
+          "required": ["memory", "skill", "tool"],
+          "additionalProperties": false
+        },
+        "history_as_of": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "required": ["messages", "output_schema", "candidate_assets", "budgets"],
+      "additionalProperties": false
+    },
+    "input_sha256": { "$ref": "#/$defs/sha256" }
+  },
+  "required": ["schema_version", "case_id", "episode_id", "role", "split", "case_family", "prompt_version", "public_input", "input_sha256"],
+  "additionalProperties": false,
+  "$defs": {
+    "message": {
+      "type": "object",
+      "properties": {
+        "role": { "enum": ["system", "user", "assistant", "tool"] },
+        "content": { "type": "string" }
+      },
+      "required": ["role", "content"],
+      "additionalProperties": false
+    },
+    "asset_id": { "type": "string", "pattern": "^asset:(memory|skill|tool):[0-9a-f]{16}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

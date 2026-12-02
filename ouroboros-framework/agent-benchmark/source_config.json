@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "lifelong": {
+      "task_root": "dataset/LifelongAgentBench_data",
+      "trajectory_roots": [
+        "code/ouroboros-framework/results/lifelong/gemini-3.5-flash/trajectories*"
+      ],
+      "asset_roots": [
+        "code/ouroboros-framework/.sea/lifelong"
+      ]
+    },
+    "skillsbench": {
+      "task_root": "dataset/skillsbench/tasks",
+      "trajectory_roots": [
+        "code/ouroboros-framework/results/skillsbench/gemini-3.5-flash/trajectories*"
+      ],
+      "asset_roots": [
+        "code/ouroboros-framework/.sea/skills"
+      ]
+    },
+    "appworld": {
+      "task_root": "dataset/appworld",
+      "trajectory_roots": [
+        "code/ouroboros-framework/results/appworld/gemini-3.7-flash/table1_wo_evo_rep1_paper/trajectories*",
+        "code/ouroboros-framework/results/appworld/gemini-3.7-flash/table1_w_evo_rep1_paper/trajectories*",
+        "code/ouroboros-framework/results/appworld/gemini-3.7-flash/probe_202609/trajectories*",
+        "code/ouroboros-framework/results/appworld/gemini-3.5-flash/probe_20260905/trajectories*"
+      ],
+      "asset_roots": [
+        "code/ouroboros-framework/.sea/appworld"
+      ]
+    },
+    "past": {
+      "task_root": "dataset/past_bench/repo",
+      "trajectory_roots": [
+        "code/ouroboros-framework/results/past/gemini-3.7-flash/table1_wo_evo_rep1_paper/trajectories_noassets",
+        "code/ouroboros-framework/results/past/gemini-3.7-flash/table1_w_evo_rep2_sept/trajectories"
+      ],
+      "asset_roots": [
+        "code/ouroboros-framework/.sea/past"
+      ]
+    },
+    "skillflow": {
+      "task_root": "dataset/skillflow/_hf/test_tasks",
+      "trajectory_roots": [
+        "code/ouroboros-framework/results/skillflow/gemini-3.7-flash/sept_rounds_202609/round*/*",
+        "code/ouroboros-framework/results/skillflow/trajectories_*",
+        "code/ouroboros-framework/results/skillflow_noassets/trajectories_*"
+      ],
+      "asset_roots": [
+        "code/ouroboros-framework/.sea/skillflow"
+      ]
+    }
+  }
+}

@@ -1,0 +1,5 @@
+jsonschema>=4.23
+PyYAML>=6.0
+pyarrow>=16.0
+pytest>=8.0
+ruff>=0.4

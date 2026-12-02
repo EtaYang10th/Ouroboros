@@ -1,0 +1,8 @@
+{
+  "_comment": "Suppression manifest for CORE base (seed) assets. Any base asset whose name appears here is NOT registered at seed load AND is actively unregistered from a warm pool on every startup (so it takes effect without --reset). This is a generic capability-curation mechanism, NOT a per-task patch: it lets a human retire a seed asset that has been superseded by a better one. Most builtin native tools (python_executor/web_fetch/pip_install/file_read/file_write/view_images) cannot be suppressed here — they are structural engine capabilities. web_search is the one suppressible builtin, but the CORE keeps it enabled: it is a general, key-free web search (Brave/SerpAPI/DuckDuckGo fallback) that any task-agnostic run should have. A DOMAIN that prefers a different search backend (e.g. a patch's own search tool that needs its own API keys) suppresses web_search in ITS OWN patch's base_SOP/suppressed.json — the core stays neutral so lifelong/skills keep the free search.",
+  "tools": [
+  ],
+  "skills": [
+  ],
+  "memory": []
+}

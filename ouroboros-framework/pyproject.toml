@@ -1,0 +1,98 @@
+[project]
+name = "ouroboros-framework"
+version = "0.1.0"
+description = "Ouroboros: Self-Evolving Agent — 四层统一演化框架"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+    {name = "Ouroboros Team"},
+]
+
+dependencies = [
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+    "litellm>=1.40",
+    "openai>=1.30",
+    "qdrant-client>=1.9",
+    "numpy>=1.24",
+    "pyyaml>=6.0",
+    # NOTE: lower bounds are HARD floors, not suggestions. The agent's
+    # pip_install tool can downgrade these from inside a run; an httpx<0.28
+    # downgrade (via a forged googletrans tool) once broke `import litellm`
+    # entirely, and a transformers downgrade silently killed the embedding/
+    # memory layer for ~600 tasks. Keep floors and re-pin after any env change.
+    "anyio>=4.0",
+    "httpx>=0.28,<1.0",      # litellm import breaks below 0.28
+    "fastapi>=0.111",
+    "uvicorn>=0.29",
+    "python-multipart>=0.0.9",   # FastAPI file uploads (/api/upload for chat media)
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.4",
+]
+# Embedding stack: required by ouroboros/core/embeddings.py (semantic memory/skill
+# retrieval). CPU torch is sufficient — no GPU needed for all-MiniLM-L6-v2.
+# transformers floor is 4.41: sentence-transformers>=5 imports symbols (e.g.
+# UdopConfig) that only exist in transformers>=4.41. A 4.35 downgrade (agent
+# pip_install side effect) silently broke embedding => 0% memory injection.
+embed = [
+    "sentence-transformers>=2.2",
+    "torch>=2.0",
+    "transformers>=4.41,<6.0",   # 4.41 floor: sentence-transformers>=5 needs it. Raised ceiling to <6.0: sentence-transformers 5.6 officially supports transformers 5.x (verified all-MiniLM-L6-v2 encodes fine), and vLLM>=0.25 requires transformers>=5.5 — a unified tf5 stack lets serving + embedding coexist.
+    "tokenizers>=0.21",          # litellm needs >=0.21; transformers>=4.47 allows it
+]
+# Optional audio transcription seed tools: faster-whisper
+# decodes via PyAV, so no system ffmpeg is needed.
+audio = [
+    "faster-whisper>=1.0",
+    "av>=11.0",
+]
+# Vision seed tool (base_SOP/tools/view_images.py) builds contact sheets via PIL.
+vision = [
+    "pillow>=10.0",
+]
+# Local vLLM serving (scripts/serve_local_model.sh). STANDALONE — install into a
+# SEPARATE conda env named `vllm`, NOT the ouroboros env. Do NOT `pip install .[serve]`
+# into the main env; these packages are recorded for reproducibility only.
+#
+# Host: A100-80GB, NVIDIA driver 535.x (CUDA 12.8 ceiling). The PyPI default vllm
+# wheel (>=0.20) is CUDA-13 linked and fails at runtime with
+# `ImportError: libcudart.so.13`. `--torch-backend` only swaps torch, NOT vllm's
+# own C extensions, so you MUST pull vllm's +cu129 wheel from its dedicated index
+# (the cu129 build is compatible across all CUDA 12.x, driver 535 included).
+#
+# VERIFIED working install (torch 2.11.0+cu129, vllm 0.25.0+cu129, Qwen3.5 loads):
+#   conda create -n vllm python=3.12 -y && conda activate vllm
+#   pip install -U uv
+#   uv pip install "vllm==0.25.0+cu129" \
+#       --extra-index-url https://wheels.vllm.ai/0.25.0/cu129 \
+#       --extra-index-url https://download.pytorch.org/whl/cu129 \
+#       --index-strategy unsafe-best-match
+serve = [
+    "vllm==0.25.0+cu129",
+    "torch==2.11.0+cu129",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["ouroboros"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "patch"]
+asyncio_mode = "auto"

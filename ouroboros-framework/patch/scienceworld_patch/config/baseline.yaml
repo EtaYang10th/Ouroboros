@@ -1,0 +1,28 @@
+manager:
+  retrieval:
+    candidate_budget_default: 0
+    candidate_budget_strategic: 0
+    candidate_budget_procedural: 0
+    candidate_budget_tool: 0
+    candidate_budget_base: 0
+    skill_top_k: 0
+    max_inject_memory: 0
+  evolution:
+    freeze_assets:
+      tools: true
+      skills: true
+      memory: true
+    memory_vault:
+      merge_interval: 0
+    memory_governance:
+      interval: 0
+      bucket_sweep_interval: 0
+    skill_compaction:
+      interval: 0
+verifier:
+  enabled: true
+  allow_on_frozen: true
+  override_task_grade: true
+  abandon_on_verifier_error: true
+judge:
+  asset_pass_in_readonly: false

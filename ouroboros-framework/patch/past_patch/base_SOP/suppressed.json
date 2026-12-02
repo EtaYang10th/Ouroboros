@@ -1,0 +1,6 @@
+{
+  "_comment": "Suppression manifest for the past PATCH. Names listed here are removed from the asset pool while this dataset is active, which is how a patch retires a core seed it wants to replace. Empty on purpose, but for a sharper reason than usual: this dataset measures whether the agent reaches for MEMORY rather than for a workaround, and several families ship an explicit `shortcut` control episode that is supposed to be solvable locally. Suppressing the generic tools (web_search, file_read, python_executor, ...) would remove the shortcut those controls exist to detect, so the control would pass for the wrong reason and the contrast it provides would be lost. Left empty rather than absent so the suppression seam exists the moment a real conflict shows up.",
+  "tools": [],
+  "skills": [],
+  "memory": []
+}

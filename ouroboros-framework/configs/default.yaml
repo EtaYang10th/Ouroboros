@@ -1,0 +1,200 @@
+# Ouroboros Framework - Default Configuration
+# Settings overrides use SEA_ + nested path, e.g. SEA_WORKER__PLANNER__TEMPERATURE.
+
+# RUNTIME — task loop & concurrency budget
+runtime:
+  max_steps: 7                 # Max ReAct steps per subtask execution loop
+  max_plan_depth: 3            # Max serial dependency depth, not total subtask count
+  max_parallel_subtasks: 3     # Max subtasks run concurrently within ONE layer (fan-out cap)
+  max_parallel_tasks: 8
+  max_task_replans: 1          # Whole-task re-runs after a non-success task grade
+  terminal_subtask_extra_steps: 0  # Extra executor turns for the sink subtask (the one that must emit the deliverable). 0 = one flat budget for every subtask; per-dataset patches opt in.
+  compact_task_context: false  # conservative default pending paired canary; true enables balanced model-facing compaction
+  protect_handoff: true        # cap downstream baton; full handoff stays in the existing trajectory
+  handoff_max_chars: 4096      # hard downstream character budget; false protect_handoff restores legacy
+
+# WORKER — plan · execute · aggregate · sandbox
+worker:
+  # Planner (decompose + replan).
+  planner:
+    temperature: 0.3
+    max_tokens: null           # null => model default (reasoning models need room)
+
+  # Aggregator (task-level answer synthesis).
+  aggregator:
+    temperature: null          # null => reuse worker.planner.temperature (one shared knob)
+    max_tokens: null           # null => model default
+    # Multi-sink plans: synthesize only deepest terminal rulings.
+    collapse_multi_sink_to_deepest: true
+
+  # Executor output limits (prevent context blow-up) + builtin tool run params.
+  executor:
+    observation_chars: 4000    # observation step content shown to the model
+    tool_message_chars: 6000   # tool result fed back into the model
+    web_fetch_chars: 8000      # web_fetch returned text
+    file_read_chars: 8000      # file_read returned text
+    web_search_count: 5        # results requested per web_search call
+    web_search_timeout: 15     # web_search HTTP timeout (seconds)
+    web_fetch_timeout: 30      # web_fetch HTTP timeout (seconds)
+    pip_install_timeout: 120   # pip_install subprocess timeout (seconds)
+    synthesized_tool_timeout: 180  # wall-clock deadline for one isolated synthesized-tool call worker
+    synthesized_tool_global_concurrency: 32  # process workers across all tasks (builtin tools use separate capacity)
+    synthesized_tool_task_concurrency: 4     # process workers within one task; ordinary synth calls remain parallel
+    synthesized_tool_terminate_grace: 1.0    # SIGTERM grace before SIGKILL of the call process group
+    # Per executor-step reasoning cap; null => model default.
+    thinking_budget_tokens: 1024
+    observe_tool_result_reuse: true # metrics only; never trims ToolResult text or images
+
+  # Code execution sandbox.
+  sandbox:
+    timeout: 180               # code execution timeout in seconds (heavy tasks like Whisper CPU)
+    max_output_length: 10000   # truncate stdout/stderr beyond this
+    # Host-executed code (python_executor, evolved tools) runs in a private
+    # mount namespace: masked dirs are empty, allowed paths are bound back in.
+    host_isolation:
+      enabled: true
+      required: true             # fail the call rather than run unisolated
+      mask: ["/tmp/sea", "/root", "~", "{project_root}"]
+      allow: ["~/.cache"]        # plus each call's own work dir
+      strip_env: ["*API_KEY*", "*SECRET*", "*PASSWORD*", "*TOKEN*", "*CREDENTIAL*"]
+      keep_env: []
+
+# JUDGE — adjudication (subtask inspection + task grading)
+judge:
+  temperature: 0.1
+  max_tokens: null             # null => model default (reasoning models need room; never cap small)
+  thinking_budget_tokens: 4096 # cap Judge reasoning per call; null => model default
+  compact_asset_evidence: false # balanced-only pending paired canary; true keeps full fallback on errors/new assets
+  compact_task_grade_evidence: false # balanced-only pending paired canary; true retries full trace on non-success
+  asset_pass_in_readonly: true # frozen runs still record contribution markers, so they need the asset pass
+  recheck_compact_success: true # re-grade a compact SUCCESS on the full trace too; false restores the success-biased one-way retry
+
+verifier:
+  enabled: false               # THE ablation switch: false => Judge sees no score
+  allow_on_frozen: false       # KEEP FALSE: true = scoring against a held-out grader
+  timeout_sec: 900             # per-item ceiling; exceeding it is an ERROR, never a 0
+  expose_failed_check_names: false  # names can narrow the answer space; opt in per dataset
+  override_task_grade: true    # a real score outranks the LLM grade when both exist
+
+# MANAGER — asset delivery · retrieval · evolution
+manager:
+  # Asset retrieval: coarse-screen candidates, then one LLM curation pass.
+  retrieval:
+    # Stage 1: per-bucket coarse-screen budgets. 0 = off; null = default.
+    candidate_budget_default: 10     # fallback per-bucket budget when an override below is unset
+    candidate_budget_strategic: 10   # evolved strategic memories       (0 = off)
+    candidate_budget_procedural: 6   # evolved procedural memories      (0 = off)
+    candidate_budget_tool: 6         # evolved tool memories            (0 = off)
+    candidate_budget_base: 6         # base (seed) memories, all types  (0 = off)
+    skill_top_k: 5                   # skill candidates (abstract-cosine ranked)
+    tool_top_k: 12                   # tool candidates; 0 = no screen
+    memory_min_cosine: 0.2           # memory recall cosine threshold
+    skill_min_cosine: 0.25           # skill abstract-cosine threshold
+    tool_min_cosine: 0.15            # tool embedding cosine threshold
+    # Stage 2: LLM curation (final injection).
+    max_inject_memory: 14            # cap on memories injected after curation (also caps the fail-safe fallback)
+    # Shared task-content cap for plan-stage curation and planner prompt.
+    task_content_chars: 4000
+    skill_inject_max_tokens: 8192    # max approx instruction tokens per injected skill (0 = no limit)
+    skill_temperature: 0.3           # cosine + Beta(useful, harmful) sampling for skills; 0 = top-k
+    # Probabilistic sampling over screened memories; temperature <= 0 disables.
+    sampling:
+      temperature: 0.3               # >0 enables sampling; lower => sigmoid dominates (more deterministic)
+      recall_pool_multiplier: 4.0    # recall this x per-bucket top-k, then sample down (surfaces long-tail)
+      sigmoid_center_pct: 50.0       # sigmoid center c = this percentile of the recall's cosines (median)
+      sigmoid_alpha: 5.0             # sigmoid width b = (p90-p10)/alpha; larger => steeper mid-slope
+      sigmoid_b_floor: 0.03          # floor on b so a near-flat recall stays sane
+      quality_outcome_weight: 0.3    # weight of success/failure in keyword sampling
+      # Tag affinity re-rank; 0 disables.
+      tag_boost: 2.0
+      # Signal ablation switches (production values below = no ablation). Each
+      # arm flips exactly one via --config-overlay; every other stage is
+      # untouched, so the arms differ only in which recall signal exists.
+      use_semantic: true             # false => keyword-only recall
+      use_keyword: true              # false => semantic-only recall
+      random_retrieval: false        # true => uniform sample from the pool, query ignored
+
+  # Evolution engine.
+  evolution:
+    asset_feedback_mode: subtask
+    aux_temperature: 0.2
+    thinking_budget_tokens: null
+
+    tool_forge:
+      max_repair_attempts: 3         # max self-repair cycles for a forged tool's sandbox test
+      dedup_overlap: 0.6             # skip forging when a new tool's description overlaps an existing one by >= this (token overlap)
+
+    memory_vault:
+      distill_max_tokens: 32768      # max tokens for the experience-distillation LLM call
+      # Write-time dedup threshold for same-type memories.
+      write_dedup_cosine: 0.75
+      # Whole-library merge sweep cadence; 0 = disabled.
+      merge_interval: 50
+      merge_pair_cosine: 0.75        # cosine bar for two evolved memories to be a candidate merge pair
+      merge_max_pairs: 50
+      memory_max_chars: 1000         # advisory body-length ceiling shown to the Judge's amend prompt
+
+    # Skills are distilled after a task passes, from its whole trajectory.
+    skill_distill:
+      pass_score: 1.0                # verifier score counted as a pass
+      merge_cosine: 0.8              # merge into an existing skill at/above this abstract cosine
+      trajectory_chars: 60000        # trajectory budget shown to the distiller
+      step_input_chars: 1500
+      step_output_chars: 1500
+      max_skills_per_task: 1
+      max_instruction_chars: 6000    # longer drafts are rejected
+
+    # Periodic memory governance; interval=0 off.
+    memory_governance:
+      interval: 128                   # run governance every N completed tasks; 0 = disabled
+      min_review_access: 10          # min times a memory was in play before it is reviewed
+      promote_enabled: false         # fold proven memories into a matching skill when enabled
+      promote_to_evolved_skills: false # patches may also target independently evolved skills
+      promote_useful_min: 3          # min useful_count to be eligible for promotion
+      promote_harmful_max: 0         # absolute harmful_count floor: <= this is always promotable
+      promote_harmful_rate_max: 0.05 # OR promotable when harmful_count/access_count <= this (high-traffic workhorses)
+      promote_harmful_rate_min_access: 20  # min access before the rate gate applies
+      promote_skill_min_cosine: 0.25 # min abstract-cosine to attach a memory to a skill
+      amend_useful_min: 1            # give-a-chance: min useful_count to amend (not retire) a harmful memory
+      retire_useless_min_access: 0   # 0 disables neutral dead-weight retirement
+      max_actions_per_sweep: 20      # hard cap on actions per sweep, applied PER branch (promote/amend/retire)
+      # C contains many newborn memories; do not retire them before retrieval.
+      bucket_sweep_buckets: ["B", "D"]
+      bucket_sweep_interval: 100     # run every N completed tasks (0 = only with governance)
+      # D requires both repeated recall and a low injection ratio.
+      bucket_d_access_min: 10        # retrieved >= this ...
+      bucket_d_inject_ratio_max: 0.05   # ... and injected in <= 5% of those recalls
+      bucket_max_actions: 200        # hard cap per sweep (0 = unlimited)
+      # Shield the newest memories from B/D sweeps until they can be retrieved.
+      bucket_protect_recent: 300
+
+    # Periodic compaction for over-long evolved skills; interval=0 off.
+    skill_compaction:
+      interval: 50                   # run compaction every N completed tasks; 0 = disabled
+      trigger_chars: 10240           # only compact an evolved skill whose instructions exceed this many chars
+      max_skills_per_sweep: 5        # hard cap on skills compacted per sweep (bounds LLM fan-out)
+      min_shrink_ratio: 0.4          # reject too-small rewrites
+      max_grow_ratio: 1.0            # reject a rewrite landing at/above this fraction (compaction must shrink)
+
+    # Freeze blocks creation only; amend/scoring/retirement/retrieval stay active.
+    freeze_assets:
+      tools: true                    # no new forged tools
+      skills: true                   # no new packed skills
+      memory: false                  # memory writes stay on
+
+# BASE SOP — human-provided seed assets
+base_sop:
+  dir: "base_SOP"                    # relative to framework root (or absolute)
+  enabled: true
+
+# MISC — store wiring
+# Vector store: empty path => server mode via host:port.
+vector_store:
+  host: "localhost"
+  port: 6333
+  path: ""                           # empty => SERVER mode via host:port (concurrent-safe)
+  timeout_s: 120.0
+  collections:
+    tools: "sea_tools"
+    memories: "sea_memories"
+    experiences: "sea_experiences"

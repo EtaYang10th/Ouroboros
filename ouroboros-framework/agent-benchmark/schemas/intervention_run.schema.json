@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "intervention_run.schema.json",
+  "title": "Private frozen asset intervention branch v1",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": 1 },
+    "condition": { "enum": ["present", "absent"] },
+    "asset_id": { "type": "string", "pattern": "^asset:(memory|skill|tool):[0-9a-f]{16}$" },
+    "source_task_hash": { "$ref": "#/$defs/hash" },
+    "state_hash": { "$ref": "#/$defs/hash" },
+    "worker_hash": { "$ref": "#/$defs/hash" },
+    "verifier_hash": { "$ref": "#/$defs/hash" },
+    "other_assets_hash": { "$ref": "#/$defs/hash" },
+    "seed": { "type": "integer", "minimum": 0 },
+    "worker_deterministic": { "type": "boolean" },
+    "success": { "type": "boolean" },
+    "constraints_ok": { "type": "boolean" },
+    "verifier_status": { "const": "scored" },
+    "actions": { "type": "array", "items": { "type": "object" } },
+    "verifier_evidence": { "type": "object" }
+  },
+  "required": ["schema_version", "condition", "asset_id", "source_task_hash", "state_hash", "worker_hash", "verifier_hash", "other_assets_hash", "seed", "worker_deterministic", "success", "constraints_ok", "verifier_status", "actions", "verifier_evidence"],
+  "additionalProperties": false,
+  "$defs": { "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }
+}

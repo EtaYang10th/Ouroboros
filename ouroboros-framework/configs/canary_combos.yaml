@@ -1,0 +1,67 @@
+# Paired canary manifest: the RUNTIME PROFILES a --canary-profile run applies.
+#
+# `profiles` is the only section this file needs to carry, and the only one any
+# code reads (scripts/run_eval.py resolves --canary-profile against it and
+# deep-merges the overrides onto the configs/ defaults). Every leaf below is a
+# framework knob, so the comparison is dataset-agnostic: the same three profiles
+# are meaningful for any dataset.
+#
+# Per-dataset facts — coverage strata, run + scoring commands, quality-gate metric
+# names — do NOT belong here. Each patch documents its own canary protocol in
+# patch/<name>_patch/canary.yaml, beside the config.yaml that already owns that
+# dataset's runtime overrides.
+#
+# Run every profile in a fresh process with identical ordered IDs, model,
+# credentials, and immutable assets. Keep private item IDs outside the repository.
+schema_version: 2
+items_per_profile: "30-50"
+execution:
+  frozen: true
+  same_ordered_items: true
+  same_model: true
+  same_asset_snapshot: true
+  separate_trajectory_directories: true
+
+profiles:
+  current:
+    overrides:
+      runtime: {compact_task_context: false, protect_handoff: false}
+      worker: {executor: {observe_tool_result_reuse: true}}
+      judge:
+        compact_asset_evidence: false
+        compact_task_grade_evidence: false
+        asset_pass_in_readonly: true
+      # Per-skill instruction cap; 0 preserves the uncapped historical profile.
+      manager: {retrieval: {skill_inject_max_tokens: 0}}
+  conservative:
+    overrides:
+      runtime:
+        compact_task_context: false
+        protect_handoff: true
+        handoff_max_chars: 4096
+      worker: {executor: {observe_tool_result_reuse: true}}
+      judge:
+        compact_asset_evidence: false
+        compact_task_grade_evidence: false
+        asset_pass_in_readonly: false
+      # Per-skill instruction cap (not a shared budget across selected skills).
+      manager: {retrieval: {skill_inject_max_tokens: 8192}}
+  balanced:
+    overrides:
+      runtime:
+        compact_task_context: true
+        protect_handoff: true
+        handoff_max_chars: 4096
+      worker: {executor: {observe_tool_result_reuse: true}}
+      judge:
+        compact_asset_evidence: true
+        compact_task_grade_evidence: true
+        asset_pass_in_readonly: false
+      # Per-skill instruction cap (not a shared budget across selected skills).
+      manager: {retrieval: {skill_inject_max_tokens: 8192}}
+
+# Profile-level acceptance, i.e. what must hold for ANY dataset's canary run.
+# Per-dataset metric names live in that dataset's patch/<name>_patch/canary.yaml.
+quality_gates:
+  minimum_cost_reduction: 0.20
+  propagated_truncated_bodies: 0

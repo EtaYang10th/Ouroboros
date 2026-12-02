@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "manifest.schema.json",
+  "title": "Benchmark manifest v1",
+  "description": "Public manifests contain only opaque case IDs and frozen relative case paths; no source task IDs, source paths, or oracle references.",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": 1 },
+    "manifest_id": { "type": "string", "minLength": 1 },
+    "split": { "enum": ["train", "dev", "test", "release"] },
+    "seed": { "type": "integer", "minimum": 0 },
+    "source_index_ref": { "$ref": "#/$defs/relative_path" },
+    "source_index_sha256": { "anyOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "case_id": { "type": "string", "pattern": "^case:[0-9a-f]{64}$" },
+          "role": { "enum": ["judge", "manager", "worker"] },
+          "case_ref": { "$ref": "#/$defs/relative_path" },
+          "case_sha256": { "$ref": "#/$defs/sha256" }
+        },
+        "required": ["case_id", "role", "case_ref", "case_sha256"],
+        "additionalProperties": false
+      }
+    },
+    "build_versions": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": 1 },
+        "indexer": { "type": "string", "minLength": 1 },
+        "prompts": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } }
+      },
+      "required": ["schema", "indexer", "prompts"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["schema_version", "manifest_id", "split", "seed", "source_index_ref", "source_index_sha256", "cases", "build_versions"],
+  "additionalProperties": false,
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "relative_path": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+" }
+  }
+}

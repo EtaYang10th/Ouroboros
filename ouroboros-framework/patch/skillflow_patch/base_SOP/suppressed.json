@@ -1,0 +1,8 @@
+{
+  "_comment": "Suppression manifest for the skillflow PATCH. Same semantics as the core base_SOP/suppressed.json but scoped to this patch: names here retire base assets while the skillflow dataset is active. SkillFlow tasks are self-contained container packages whose inputs are all local files, so no domain seed tool is needed and nothing is suppressed by default. Note that run_task_bash blocks search-ENGINE destinations from inside the sandbox (the answers are computed from the task's own files, never looked up), which is a narrower measure than retiring web_search here. Add a base asset name under tools/skills/memory to retire it for skillflow runs only; the change surfaces on the dashboard's suppression panel.",
+  "tools": [
+  ],
+  "skills": [
+  ],
+  "memory": []
+}

@@ -1,0 +1,51 @@
+# appworld_patch domain config (≈ configs/default.yaml). Non-model settings only;
+# the LLM/embedding config lives in this patch's own models.yaml
+# (≈ configs/models.yaml). Overrides apply only while this patch is active.
+config_overrides:
+  runtime:
+    max_steps: 20
+    max_task_replans: 2
+    max_parallel_tasks: 8
+  worker:
+    executor:
+      tool_message_chars: 3000
+      dedupe_repeated_tool_results: true
+  verifier:
+    enabled: true
+    allow_on_frozen: false
+    timeout_sec: 300
+    expose_failed_check_names: true
+    override_task_grade: true
+    # OFF: an ERROR here is usually a transient server hiccup, and the task's
+    # world still holds all its progress, so a replan is worth more than
+    # abandoning. Contrast skills, where a scoring failure means the expensive
+    # container work cannot be graded at all.
+    abandon_on_verifier_error: false
+  manager:
+    evolution:
+      asset_feedback_mode: task_end
+      freeze_assets:
+        # A fresh domain: 457 APIs across 9 apps is exactly the surface where
+        # reusable helpers (pagination, login, response filtering) are worth
+        # forging and packing. The global default ships these frozen.
+        tools: false
+        skills: false
+
+# Per-dataset dashboard / tmux defaults. 8901/8902 are lifelong/skills, so this
+# patch takes the next free one.
+answer_extraction:
+  enabled: false
+
+dashboard_port: 8903
+tmux_session: "ouroboros-appworld"
+
+# Environment server pool. Read by nothing automatically — env_pool.py carries
+# the same defaults so the by-path seed tool works without the config — but this
+# is the declaration an operator edits, and serve_envs.py serves these ports.
+# Override at runtime with OURO_APPWORLD_PORTS="8910 8911 ...".
+appworld:
+  server_ports: [8910, 8911, 8912, 8913, 8914, 8915, 8916, 8917]
+  # Leases live on LOCAL disk: flock returns ENOSYS on this deployment's network
+  # mount (measured), and an unlockable pool would hand one slot to two tasks.
+  # Same constraint that puts the sandbox cache in /tmp (ouroboros.core.rootless).
+  slot_dir: "/tmp/sea/appworld_slots"

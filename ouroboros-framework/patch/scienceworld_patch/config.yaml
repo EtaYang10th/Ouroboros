@@ -1,0 +1,22 @@
+config_overrides:
+  runtime:
+    max_steps: 100
+    max_plan_depth: 1
+    max_parallel_subtasks: 1
+    max_parallel_tasks: 4
+    max_task_replans: 0
+  verifier:
+    enabled: true
+    allow_on_frozen: true
+    timeout_sec: 30
+    override_task_grade: true
+    abandon_on_verifier_error: true
+  manager:
+    evolution:
+      freeze_assets:
+        # The simulator session lives inside the executor; no forgeable code.
+        tools: true
+        skills: false
+        memory: false
+dashboard_port: 8904
+tmux_session: ouroboros-scienceworld
