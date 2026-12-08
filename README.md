@@ -8,6 +8,23 @@
 
 Worker executes · Judge assesses · Manager evolves
 
+<p align="center">
+  <a href="https://arxiv.org/abs/2612.08291">
+    <img src="https://img.shields.io/badge/arXiv-2612.08291-b31b1b.svg" alt="arXiv">
+  </a>
+  <a href="https://etayang10th.github.io/ouroboros-blog/">
+    <img src="https://img.shields.io/badge/Blog-ouroboros--blog-1a56db?logo=github&logoColor=white" alt="Ouroboros blog">
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License">
+  </a>
+</p>
+
+<p align="center">
+  <b>Paper:</b> <a href="https://arxiv.org/abs/2612.08291">https://arxiv.org/abs/2612.08291</a><br>
+  <b>Project page / Blog:</b> <a href="https://etayang10th.github.io/ouroboros-blog/">https://etayang10th.github.io/ouroboros-blog/</a>
+</p>
+
 </div>
 
 ## video
