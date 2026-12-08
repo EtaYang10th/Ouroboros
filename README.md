@@ -25,6 +25,12 @@ Worker executes · Judge assesses · Manager evolves
   <b>Project page / Blog:</b> <a href="https://etayang10th.github.io/ouroboros-blog/">https://etayang10th.github.io/ouroboros-blog/</a>
 </p>
 
+<p align="center">
+  <img src="assets/Rutgers-University-logo.png" alt="Rutgers University" height="48">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="assets/ByteDance-logo.png" alt="ByteDance" height="28">
+</p>
+
 </div>
 
 ## video
