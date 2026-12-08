@@ -37,6 +37,16 @@ Click the image to open [ouroboros_promo_en.mp4](assets/ouroboros_promo_en.mp4) 
 
 Ouroboros is a self-evolving agent framework. While an agent solves tasks, it accumulates reusable **assets** in a shared pool: tools, skills and memories. Most systems only ever add to such a pool. Ouroboros also decides when an asset should be revised, merged or retired, so the pool stays small and keeps helping.
 
+### An analogy
+
+Imagine a forest full of animals and a notebook in your hand. Each time you meet an animal you have not seen, you write it down so you can recognize it next time. The farther you walk, the more animals you have recorded, and you keep an index so you can find any of them quickly.
+
+How far is it worth walking and writing? The notebook goes wrong in three ways. You sometimes write down the wrong species. You forget that you already wrote an animal and write it again. And you cannot keep every detail: an index that lists every kingdom, phylum, class, order, family, genus and species is no easier to search than no index, so entries have to be compressed into coarser ones, as a skill does.
+
+An agent is the walker. The forest is an idealized pool of tasks, the road you have walked is the stream of tasks the agent has run, and the index is the agent's retriever. The three failures correspond to wrong or harmful assets, redundant assets that crowd the index, and detail lost to compression.
+
+At some point one more entry costs more than it brings. Ouroboros models these losses and uses the Good–Turing estimator to find that point: the number of needs seen exactly once, divided by the number of tasks so far, estimates the chance that the next task needs something new. Once the gain from covering new needs falls below the losses over the tasks still to come, further writing no longer pays. On ScienceWorld, AppWorld and PAST-Bench, scores change little once this ratio settles near 1%. How much to compress depends on the retrieval method.
+
 Three roles share one asset pool:
 
 | Role | Job |
