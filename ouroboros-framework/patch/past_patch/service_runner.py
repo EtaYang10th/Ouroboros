@@ -75,10 +75,10 @@ from typing import Any, Optional
 logger = logging.getLogger(__name__)
 
 _HERE = Path(__file__).resolve().parent
-#: <fw>/patch/past_patch -> <fw>; <project> is two levels above <fw> (code/)
+#: <fw>/patch/past_patch -> <fw>; <repo> is the parent of <fw>
 _FRAMEWORK_ROOT = _HERE.parents[1]
-# <project>/code/ouroboros-framework -> <project>
-_PROJECT_ROOT = _FRAMEWORK_ROOT.parents[1]
+# <repo>/ouroboros-framework -> <repo> (dataset/ lives at the repo root)
+_PROJECT_ROOT = _FRAMEWORK_ROOT.parent
 
 #: The upstream clone. Its ``mock_services/`` is what we spawn and its
 #: ``self-evolve-tasks-v2/`` is what fixture paths in task.yaml resolve against.

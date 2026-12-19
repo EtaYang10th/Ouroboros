@@ -34,8 +34,8 @@ logger = logging.getLogger(__name__)
 
 _HERE = Path(__file__).resolve().parent
 _FRAMEWORK_ROOT = _HERE.parents[1]
-# <project>/code/ouroboros-framework -> <project>
-_PROJECT_ROOT = _FRAMEWORK_ROOT.parents[1]
+# <repo>/ouroboros-framework -> <repo> (dataset/ lives at the repo root)
+_PROJECT_ROOT = _FRAMEWORK_ROOT.parent
 
 #: Modes this adapter has been exercised against. All seven upstream modes that
 #: appear in the 204 runnable episodes are listed (measured distribution:

@@ -26,7 +26,7 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FRAMEWORK="$(cd "${HERE}/../.." && pwd)"
-TASKS_ROOT="${OURO_SKILLFLOW_TASKS_ROOT:-${FRAMEWORK}/../../dataset/skillflow/_hf/test_tasks}"
+TASKS_ROOT="${OURO_SKILLFLOW_TASKS_ROOT:-${FRAMEWORK}/../dataset/skillflow/_hf/test_tasks}"
 # Overridable so the no-asset control arm (`skillflow_noassets`, same tasks and
 # patch, its own empty `.sea/` pool) routes its trajectories, driver logs and
 # --dataset flag to ONE place. Passing --dataset through `--` would change only

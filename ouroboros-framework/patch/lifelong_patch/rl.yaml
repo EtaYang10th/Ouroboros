@@ -35,7 +35,7 @@ env_config:
 dataset:
   # <parquet_root>/<subset>/<parquet_name>. parquet_root is relative to the
   # FRAMEWORK ROOT (not to this file) when not absolute.
-  parquet_root: "../../dataset/LifelongAgentBench_data"
+  parquet_root: "../dataset/LifelongAgentBench_data"
   subset: "os_interaction"
   parquet_name: "train-00000-of-00001.parquet"
 

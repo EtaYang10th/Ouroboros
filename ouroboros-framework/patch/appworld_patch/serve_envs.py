@@ -41,8 +41,8 @@ from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
 _FRAMEWORK_ROOT = _HERE.parents[1]
-# <project>/code/ouroboros-framework -> <project>
-_REPO_ROOT = _FRAMEWORK_ROOT.parents[1]
+# <repo>/ouroboros-framework -> <repo> (dataset/ lives at the repo root)
+_REPO_ROOT = _FRAMEWORK_ROOT.parent
 
 #: The APPWORLD_ROOT the whole patch agrees on. `data/` lives under it, and
 #: `experiments/` is symlinked from here into results/appworld/.

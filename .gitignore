@@ -40,3 +40,13 @@ ouroboros-framework/patch/scienceworld_patch/runs/
 # Editor and OS
 .vscode/
 .DS_Store
+
+# Benchmark data fetched by dataset/download.sh
+dataset/skillsbench/
+dataset/appworld/
+dataset/skillflow/_hf/test_tasks/SEC-13F-Financial-Analysis/cross-quarter-reconciliation/environment/2025-q3/INFOTABLE.tsv
+dataset/skillflow/_hf/test_tasks/SEC-13F-Financial-Analysis/deduped-alert-pack/environment/2025-q3/INFOTABLE.tsv
+dataset/skillflow/_hf/test_tasks/SEC-13F-Financial-Analysis/existing-brief-refresh/environment/2025-q3/INFOTABLE.tsv
+dataset/skillflow/_hf/test_tasks/SEC-13F-Financial-Analysis/issuer-ownership-rollup/environment/2025-q3/INFOTABLE.tsv
+dataset/skillflow/_hf/test_tasks/SEC-13F-Financial-Analysis/manager-pair-issuer-grid/environment/2025-q3/INFOTABLE.tsv
+ouroboros-framework/patch/scienceworld_patch/dataset/goldpaths-all.json

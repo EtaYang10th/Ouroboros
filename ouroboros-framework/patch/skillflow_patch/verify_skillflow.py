@@ -70,10 +70,10 @@ import shlex
 import sys
 from pathlib import Path
 
-# <root>/code/ouroboros-framework/patch/skillflow_patch/ -> <root>
+# <repo>/ouroboros-framework/patch/skillflow_patch/ -> <repo>
 _HERE = Path(__file__).resolve().parent
 _FRAMEWORK_ROOT = _HERE.parent.parent
-_DATA_ROOT = _FRAMEWORK_ROOT.parents[1]
+_DATA_ROOT = _FRAMEWORK_ROOT.parent
 if str(_FRAMEWORK_ROOT) not in sys.path:
     sys.path.insert(0, str(_FRAMEWORK_ROOT))
 

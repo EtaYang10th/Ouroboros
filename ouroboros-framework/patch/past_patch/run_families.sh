@@ -36,7 +36,7 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FRAMEWORK_ROOT="$(cd "$HERE/../.." && pwd)"
-PROJECT_ROOT="$(cd "$FRAMEWORK_ROOT/../.." && pwd)"
+PROJECT_ROOT="$(cd "$FRAMEWORK_ROOT/.." && pwd)"
 TASKS_ROOT="$PROJECT_ROOT/dataset/past_bench/repo/self-evolve-tasks-v2"
 
 DATASET="past"

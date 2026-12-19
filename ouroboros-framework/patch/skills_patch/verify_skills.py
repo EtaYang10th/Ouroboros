@@ -85,10 +85,10 @@ import tarfile
 import uuid
 from pathlib import Path, PurePosixPath
 
-# <root>/code/ouroboros-framework/patch/skills_patch/ -> <root>
+# <repo>/ouroboros-framework/patch/skills_patch/ -> <repo>
 _HERE = Path(__file__).resolve().parent
 _FRAMEWORK_ROOT = _HERE.parent.parent
-_DATA_ROOT = _FRAMEWORK_ROOT.parents[1]
+_DATA_ROOT = _FRAMEWORK_ROOT.parent
 _TASKS_ROOT = _DATA_ROOT / "dataset" / "skillsbench" / "tasks"
 _SEA_CACHE = Path(os.environ.get("OURO_SANDBOX_CACHE_DIR", "/tmp/sea/cache"))
 # Run output stays under results/, which is where --traj defaults point.

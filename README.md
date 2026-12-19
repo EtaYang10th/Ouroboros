@@ -96,7 +96,17 @@ Each benchmark is a patch under `ouroboros-framework/patch/` and a dataset entry
 | `appworld` | AppWorld | `appworld_patch` |
 | `scienceworld` | ScienceWorld | `scienceworld_patch` |
 
-Datasets are not shipped with this repository. Most entries in `datasets.yaml` point at `../../../dataset/...` relative to `configs/`, which is a `dataset/` directory next to your clone. Download each benchmark there, or edit `data_path`.
+Benchmark data lives in `dataset/` at the repository root, and the entries in `configs/datasets.yaml` point there. LifelongAgentBench, PAST-Bench and most of SkillFlow are included. Fetch the larger parts with:
+
+```bash
+bash dataset/download.sh               # all parts
+bash dataset/download.sh skillsbench   # or one of: skillsbench | skillflow | scienceworld | appworld
+```
+
+- `skillsbench` checks out the SkillsBench task packages (about 640 MB) into `dataset/skillsbench/tasks`.
+- `skillflow` downloads the five large 2025-q3 13F tables of SkillFlow (about 1.6 GB).
+- `scienceworld` unpacks the gold-path file shipped as `patch/scienceworld_patch/dataset/goldpaths-all.zip`.
+- `appworld` runs `appworld download data` into `dataset/appworld`. Install AppWorld first with `pip install appworld`.
 
 ## Quick start (framework)
 
