@@ -68,17 +68,41 @@ def test_only_this_patch_registers_the_appworld_verifier():
         _patch.clear()
 
 
-def test_this_patch_registers_no_memory_filter_or_executor_subclass():
-    """Both are opt-in seams other datasets use; declaring them here by accident
-    would silently drop recalled memories or gate the final answer on a fenced
-    artifact this domain does not produce."""
+def test_appworld_executor_uses_world_date_without_filtering_memory(tmp_path):
+    from ouroboros.runtime.worker import Executor
+
     try:
         _patch.clear()
         _patch.activate_patch("appworld")
         assert _patch.memory_filter() is None
+        assert _patch.answer_reviewer()._numeric_only is True
+        cls = _patch.executor_class()
+        executor = cls.__new__(cls)
+        executor._work_dir = tmp_path
+        executor.set_task_context({"appworld_datetime": "2023-05-18T12:00:00"})
+        assert executor.current_date_line() == "Current date: 2023-05-18."
+        assert executor.current_date_line({"appworld_datetime": "2023-06-02T23:58:00+00:00"}) == (
+            "Current date: 2023-06-02."
+        )
+        assert executor.current_date_line({"appworld_datetime": "invalid"}) == Executor.current_date_line(executor)
+        _patch.clear()
         assert _patch.executor_class() is None
+        assert _patch.answer_reviewer() is None
     finally:
         _patch.clear()
+
+
+def test_truncation_is_visible_within_the_message_budget():
+    from patch.appworld_patch.base_SOP.tools.run_appworld_code import _clip
+
+    limit = _overrides()["worker"]["executor"]["tool_message_chars"]
+    body = "x" * limit
+    assert _clip(body) == body
+    for raw in (body + "!", body * 3 + "Error: partial write!"):
+        sent = _clip(raw)
+        assert len(sent) == limit
+        assert "truncated" in sent and "smaller slices" in sent
+        assert sent.startswith("xxx") and sent.endswith("!")
 
 
 # --------------------------------------------------------------------------
@@ -114,13 +138,17 @@ def test_no_terminal_answer_discipline_for_this_domain():
 
     The deliverable is database state plus the answer passed to complete_task from
     inside the environment, so bouncing an answer for having no code fence would
-    reject correct episodes. Registering no Executor subclass is how that is
-    expressed: the core Executor's terminal hooks are inert.
+    reject correct episodes. The date override must keep the terminal hooks inert.
     """
     _patch.clear()
     _patch.activate_patch("appworld")
     try:
-        assert _patch.executor_class() is None
+        assert _patch.answer_reviewer()._numeric_only is True
+        cls = _patch.executor_class()
+        executor = cls.__new__(cls)
+        assert executor.terminal_instruction() == ""
+        assert executor.final_answer_retries() == 0
+        assert executor.reject_final_answer("Done.") == ""
     finally:
         _patch.clear()
 
@@ -244,6 +272,8 @@ def test_the_judge_is_told_that_a_described_action_is_not_a_performed_one():
 
     assert "described action is not a performed action" in checks
     assert "complete_task" in checks
+    assert "completion receipt only acknowledges submission" in checks
+    assert "partial writes" in checks
     assert "COLLATERAL DAMAGE" in checks
     # No ground-truth schema hook: this loader supplies no ground truth, so
     # describing GT fields would document something never present.

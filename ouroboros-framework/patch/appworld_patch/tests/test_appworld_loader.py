@@ -164,6 +164,10 @@ def test_the_prompt_states_how_the_task_is_delivered(tmp_path):
 
     assert "run_appworld_code" in query
     assert "complete_task" in query
+    assert "without currency symbols" in query
+    assert "omit the answer" in query
+    assert "Simulated date for this task: 2023-05-18." in query
+    assert "group membership" in query and "avoid duplicate writes" in query
     assert "api_docs" in query
     contract = _loader_for(tmp_path).load()[0].context["delivery_contract"]
     assert contract["sandbox_tools"] == ["run_appworld_code"]

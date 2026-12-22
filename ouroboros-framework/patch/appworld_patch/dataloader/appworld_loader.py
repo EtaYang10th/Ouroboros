@@ -110,10 +110,20 @@ def _delivery_notice() -> str:
         "- Grading reads the FINAL DATABASE STATE of the apps, and it also checks "
         "that you changed nothing you were not asked to change. Describing an "
         "intended action earns nothing; only executed API calls count.\n"
+        "- Use the simulated date from the environment for relative dates. "
+        "Read all relevant pages. If output is truncated, print a smaller slice.\n"
+        "- Before batch edits, match each source to the requested people, groups "
+        "and dates. Filter by the requested relationship and group membership. "
+        "Check who paid and who owes each share before recording expenses. "
+        "Ignore unrelated records even when their titles look similar. "
+        "Check existing state on retries to avoid duplicate writes. Verify the "
+        "changed records and any fields that must stay unchanged.\n"
         "- When the work is done you MUST call "
         "`apis.supervisor.complete_task()`. If the task asks a question, pass the "
-        "answer: `apis.supervisor.complete_task(answer=...)`. Without this call "
-        "the task is not registered as complete."
+        "answer: `apis.supervisor.complete_task(answer=...)`. For numeric answers, "
+        "pass the number itself without currency symbols, units or commentary. "
+        "For action-only tasks, omit the answer. A completion receipt confirms "
+        "submission only. Verify the requested state before submitting."
     )
 
 
@@ -206,6 +216,9 @@ class AppWorldLoader(BaseDataLoader):
     ) -> Task:
         """Build one Task. Only prompt-safe fields cross into query/context."""
         instruction = str(specs.get("instruction", "") or "").strip()
+        from ..executor import _world_date
+
+        day = _world_date({"appworld_datetime": specs.get("datetime")})
         raw_supervisor = specs.get("supervisor")
         supervisor = {
             k: str((raw_supervisor or {}).get(k, "") or "")
@@ -216,6 +229,7 @@ class AppWorldLoader(BaseDataLoader):
             part for part in (
                 instruction or f"(no instruction in {task_id}/{_SPECS_FILE})",
                 _supervisor_block(supervisor) if supervisor else "",
+                f"Simulated date for this task: {day}." if day else "",
                 _delivery_notice(),
             ) if part
         )
@@ -229,8 +243,7 @@ class AppWorldLoader(BaseDataLoader):
                 "supervisor": supervisor,
                 # Plumbing for the tool and the verifier: which run's world this
                 # is, and the simulated clock the world is pinned to. Tool-only —
-                # the agent reads the date from inside the environment, and a
-                # run label is one more thing for it to reason about.
+                # the query and executor render only the calendar date.
                 "run_id": self._run_id,
                 "appworld_datetime": str(specs.get("datetime", "") or ""),
                 # The deliverable is the app databases' FINAL STATE, so there is

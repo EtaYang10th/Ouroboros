@@ -8,17 +8,14 @@ the pinned date. Measured on the GPT run: 12/147 training trajectories used the
 wall-clock 2026 in their code, and 6 of those failed — the agent answered a
 "this year" question from 2026 records that do not exist in the world.
 
-This subclass overrides only the date preamble. It reads ``appworld_datetime``
-out of the task context (put there by the loader) and prints that; when it is
-missing or unparseable it falls back to the core's wall-clock string so the
-prompt never loses its date line entirely.
+The loader supplies ``appworld_datetime``. If it is missing or invalid, the
+executor falls back to the core's date.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
 
-from ouroboros.core import clock as _dt
 from ouroboros.runtime.worker import Executor
 
 
@@ -26,17 +23,15 @@ def _world_date(ctx: dict) -> str:
     raw = str((ctx or {}).get("appworld_datetime") or "").strip()
     if not raw:
         return ""
-    for fmt in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(raw, fmt).strftime("%Y-%m-%d")
-        except ValueError:
-            continue
-    return raw[:10]
+    try:
+        return datetime.fromisoformat(raw).date().isoformat()
+    except ValueError:
+        return ""
 
 
 class AppWorldExecutor(Executor):
     """Executor whose date prompt follows the task's simulated clock."""
 
     def current_date_line(self, task_context: dict | None = None) -> str:
-        world = _world_date(task_context or self._task_context)
-        return f"Current date: {world or _dt.now().strftime('%Y-%m-%d')}."
+        world = _world_date(self._task_context if task_context is None else task_context)
+        return f"Current date: {world}." if world else super().current_date_line()

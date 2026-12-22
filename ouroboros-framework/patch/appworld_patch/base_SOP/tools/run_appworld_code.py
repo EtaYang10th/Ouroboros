@@ -75,10 +75,9 @@ __TOOL_META__ = {
     "tags": ["base", "appworld", "python", "api", "execute"],
 }
 
-#: This tool's own cap on what it returns. The runtime clips again to
-#: `worker.executor.tool_message_chars` (this patch sets 3000), so that is
-#: normally the binding limit; this one keeps a runaway dump from being built.
-_MAX_OUTPUT_CHARS = 6000
+# Keep the warning inside this patch's model-facing tool_message_chars budget.
+_MAX_OUTPUT_CHARS = 3000
+_TRUNCATED = "\n[Output truncated. Print fewer fields or smaller slices before acting.]\n"
 
 _HERE = Path(__file__).resolve().parent
 #: <fw>/patch/appworld_patch/base_SOP/tools/ -> <fw>/patch/appworld_patch/
@@ -222,12 +221,10 @@ def _clip(text: str) -> str:
     """Bound one observation, saying so rather than truncating silently."""
     if len(text) <= _MAX_OUTPUT_CHARS:
         return text
-    head = text[:_MAX_OUTPUT_CHARS]
-    return (
-        f"{head}\n\n[... output truncated at {_MAX_OUTPUT_CHARS} characters. "
-        f"Print less at a time: select the fields you need instead of dumping "
-        f"whole API responses.]"
-    )
+    # Preserve the tail as well. A traceback or a partial write often appears last.
+    remaining = _MAX_OUTPUT_CHARS - len(_TRUNCATED)
+    tail = remaining // 4
+    return text[:remaining - tail] + _TRUNCATED + text[-tail:]
 
 
 def run(code: str = "", task_context: Optional[dict] = None) -> str:

@@ -1,0 +1,10 @@
+storage:
+  storage_path: ./runs/qdrant_storage
+  snapshots_path: ./runs/qdrant_snapshots
+
+service:
+  host: 127.0.0.1
+  http_port: 16333
+  grpc_port: 16334
+
+log_level: INFO

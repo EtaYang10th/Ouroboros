@@ -79,7 +79,8 @@ appworld() {
     return 1
   fi
   mkdir -p "$HERE/appworld"
-  APPWORLD_ROOT="$HERE/appworld" "$cli" download data
+  (cd "$HERE/appworld" && APPWORLD_ROOT="$HERE/appworld" "$cli" download data)
+  test -d "$HERE/appworld/data/tasks"
 }
 
 case "${1:-all}" in

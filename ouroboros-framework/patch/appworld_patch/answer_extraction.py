@@ -1,12 +1,8 @@
-"""Normalize the answer the agent submitted through ``complete_task``.
+"""Review only answers already submitted to AppWorld.
 
-AppWorld grades the submitted answer by exact match after lowercasing, so a
-correct value wrapped in prose fails, and an action-only errand fails whenever any
-text is submitted. This runs once per attempt, after the episode and before the
-world is scored: it reads the submitted answer from the world, asks the LLM only
-to EXTRACT the value the instruction asks for (or null for action-only errands),
-and re-submits it with the same status. The value is never recomputed: an
-extraction that does not appear in the submitted text is discarded.
+The default mode normalizes unambiguous scalar formatting without model calls.
+The optional language-model extractor can handle longer submissions.
+Neither mode reads grading feedback. A failed review keeps the original answer.
 """
 
 from __future__ import annotations
@@ -112,7 +108,9 @@ def resubmit_code(answer: Any, status: Optional[str]) -> str:
 class AnswerExtractor:
     """The patch's ``answer_reviewer``. Fails open: every error keeps the world as it was."""
 
-    def __init__(self, llm_factory: Optional[Callable[[], Any]] = None) -> None:
+    def __init__(self, llm_factory: Optional[Callable[[], Any]] = None, *,
+                 numeric_only: bool = False) -> None:
+        self._numeric_only = numeric_only
         self._pool = _load(_HERE / "env_pool.py", "_ouro_appworld_pool_ax")
         self._client = _load(_TOOLS_DIR / "_appworld_env.py", "_ouro_appworld_client_ax")
         self._llm_factory = llm_factory
@@ -155,14 +153,20 @@ class AnswerExtractor:
         active = json.loads(reply.text.strip().splitlines()[-1])
         status = active.get("status")
         submitted = active.get("answer")
-        if not status or submitted is None:
+        if status != "success" or submitted is None:
             return
-        response = await self._llm_client().chat(
-            build_messages(self._instruction(task), submitted),
-            temperature=0.0,
-            phase="appworld.answer_extract",
-        )
-        changed, new_answer = parse_extraction(getattr(response, "content", ""), submitted)
+        if self._numeric_only:
+            from .scalar_answers import normalize_scalar
+
+            new_answer = normalize_scalar(self._instruction(task), submitted)
+            changed = new_answer != submitted
+        else:
+            response = await self._llm_client().chat(
+                build_messages(self._instruction(task), submitted),
+                temperature=0.0,
+                phase="appworld.answer_extract",
+            )
+            changed, new_answer = parse_extraction(getattr(response, "content", ""), submitted)
         if not changed:
             return
         done = await asyncio.to_thread(

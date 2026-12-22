@@ -138,3 +138,43 @@ def test_no_lease_means_no_call(monkeypatch, tmp_path):
 
 def test_the_instruction_excludes_the_harness_notice():
     assert ax.AnswerExtractor._instruction(_task()) == "How many?"
+
+
+@pytest.mark.parametrize("instruction,raw,expected", [
+    ("How much did I spend?", "$1,029.00", 1029),
+    ("What was the cost?", " $ 144.30 ", 144.3),
+    ("How many hours did it last?", "4 hours", 4),
+    ("How long, in minutes?", "4 hours", "4 hours"),
+    ("How much did I spend?", "$0", 0),
+    ("How much did I spend?", "$17 or $35", "$17 or $35"),
+    ("How much did I spend?", "$1,00", "$1,00"),
+    ("How much did I spend?", "$0.1234567890123456789", "$0.1234567890123456789"),
+    ("How much did I spend?", 144, 144),
+    ("What is the song title?", "$144", "$144"),
+    ("What was the cost? Include the dollar symbol.", "$12", "$12"),
+    ("Send the money.", None, None),
+])
+def test_scalar_formats(instruction, raw, expected):
+    from patch.appworld_patch.scalar_answers import normalize_scalar
+
+    value = normalize_scalar(instruction, raw)
+    assert value == expected
+    assert normalize_scalar(instruction, value) == value
+
+
+@pytest.mark.parametrize("status,submitted,rewritten", [
+    ("success", "$833.00", True),
+    ("fail", "$833.00", False),
+    ("success", "Paid $833 and $50", False),
+    (None, "$833.00", False),
+    ("success", None, False),
+])
+def test_numeric_mode_reads_only_the_submitted_value(monkeypatch, tmp_path, status, submitted, rewritten):
+    ext, llm = _extractor(monkeypatch, tmp_path, {"status": status, "answer": submitted}, "")
+    ext._numeric_only = True
+    task = _task()
+    task.query = "How much was requested?"
+    assert asyncio.run(ext(task, "The answer is $99.", [])) == "The answer is $99."
+    assert llm.calls == 0
+    writes = [code for code in ext._client.codes if "complete_task" in code]
+    assert writes == ([ax.resubmit_code(833, "success")] if rewritten else [])

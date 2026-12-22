@@ -91,7 +91,8 @@ def _build_answer_extractor():
     try:
         from .answer_extraction import AnswerExtractor
 
-        return AnswerExtractor()
+        mode = _CFG.get("answer_extraction", {}).get("mode", "numeric")
+        return AnswerExtractor(numeric_only=mode != "llm")
     except Exception as exc:  # noqa: BLE001
         import logging
 

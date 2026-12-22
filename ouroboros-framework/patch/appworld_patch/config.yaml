@@ -14,7 +14,7 @@ config_overrides:
     enabled: true
     allow_on_frozen: false
     timeout_sec: 300
-    expose_failed_check_names: true
+    expose_failed_check_names: false
     override_task_grade: true
     # OFF: an ERROR here is usually a transient server hiccup, and the task's
     # world still holds all its progress, so a replan is worth more than
@@ -34,7 +34,8 @@ config_overrides:
 # Per-dataset dashboard / tmux defaults. 8901/8902 are lifelong/skills, so this
 # patch takes the next free one.
 answer_extraction:
-  enabled: false
+  enabled: true
+  mode: numeric  # deterministic, no model call or access to the evaluator
 
 dashboard_port: 8903
 tmux_session: "ouroboros-appworld"
